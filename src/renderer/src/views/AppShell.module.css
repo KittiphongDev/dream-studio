@@ -1,0 +1,266 @@
+.shell {
+  display: grid;
+  grid-template-rows: var(--titlebar-h) var(--transport-h) 1fr var(--statusbar-h);
+  height: 100vh;
+  background: var(--bg-deep);
+  color: var(--text-hi);
+  font-family: var(--ui);
+  font-size: 12px;
+  /* Chrome is not text to be selected; the assistant thread opts back in. */
+  user-select: none;
+}
+
+/* --- Title bar ------------------------------------------------------------ */
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 12px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+  /* Makes the bar draggable now that the OS frame is gone. */
+  -webkit-app-region: drag;
+}
+
+.wordmark {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-mid);
+}
+
+.menu {
+  display: flex;
+  gap: 14px;
+  -webkit-app-region: no-drag;
+}
+
+.menuItem {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--text-mid);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.menuItem:hover {
+  color: var(--text-hi);
+}
+
+.menuItem:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.docPath {
+  color: var(--text-lo);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.windowControls {
+  margin-left: auto;
+  display: flex;
+  height: 100%;
+  -webkit-app-region: no-drag;
+}
+
+.windowButton {
+  width: 44px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  color: var(--text-mid);
+  cursor: pointer;
+  padding: 0;
+}
+
+.windowButton:hover {
+  background: var(--bg-control);
+  color: var(--text-hi);
+}
+
+.windowButton.close:hover {
+  background: var(--rec);
+  color: #fff;
+}
+
+.windowButton:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* --- Body ----------------------------------------------------------------- */
+
+.body {
+  display: grid;
+  grid-template-columns: 196px 1fr 336px;
+  min-height: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  min-height: 0;
+}
+
+.panel.left {
+  border-right: 1px solid var(--line);
+}
+
+.panel.right {
+  border-left: 1px solid var(--line);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--text-lo);
+  flex: none;
+}
+
+.panelBody {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+.workspace {
+  display: grid;
+  grid-template-rows: 1fr 236px;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* --- Browser -------------------------------------------------------------- */
+
+.groupLabel {
+  padding: 12px 10px 5px;
+  font-size: 11px;
+  color: var(--text-lo);
+}
+
+.browserItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  color: var(--text-mid);
+  cursor: default;
+  border-left: 2px solid transparent;
+}
+
+.browserItem:hover {
+  background: var(--bg-raised);
+  color: var(--text-hi);
+}
+
+/* --- Placeholder regions -------------------------------------------------- */
+
+/* Regions whose behaviour has not been built yet. Deliberately plain: an empty
+   panel that looks finished is harder to read than one that says what it is. */
+.pending {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-lo);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.pending strong {
+  display: block;
+  color: var(--text-mid);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--line-strong);
+  min-height: 0;
+}
+
+.tabs {
+  display: flex;
+  height: 28px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.tab {
+  padding: 0 14px;
+  background: none;
+  border: none;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid transparent;
+  color: var(--text-lo);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text-mid);
+}
+
+.tab[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--bg-raised);
+}
+
+.tab:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* --- Status bar ----------------------------------------------------------- */
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 12px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--line);
+  color: var(--text-lo);
+  font-size: 11px;
+}
+
+.statusRight {
+  margin-left: auto;
+  display: flex;
+  gap: 18px;
+}
+
+.led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-lo);
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.led.on {
+  background: var(--good);
+}

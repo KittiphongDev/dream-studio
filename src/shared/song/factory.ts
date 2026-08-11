@@ -1,4 +1,17 @@
-import { SCHEMA_VERSION, type Clip, type Note, type Pattern, type Section, type Song, type Track, type TrackRole } from './schema'
+import {
+  SCHEMA_VERSION,
+  type AudioAsset,
+  type AudioClip,
+  type AudioTrack,
+  type MidiClip,
+  type MidiTrack,
+  type Note,
+  type Pattern,
+  type Section,
+  type Song,
+  type Track,
+  type TrackRole,
+} from './schema'
 import { DEFAULT_TIME_SIGNATURE, type TimeSignature, ticksPerBar } from './time'
 
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
@@ -8,7 +21,7 @@ const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
  * lot: an id is self-describing in AI context and in error messages, so a pattern id
  * handed where a track id belongs is obvious rather than mysterious.
  */
-export function createId(prefix: 'sng' | 'trk' | 'clp' | 'pat' | 'sec'): string {
+export function createId(prefix: 'sng' | 'trk' | 'clp' | 'pat' | 'sec' | 'ast'): string {
   let suffix = ''
   for (let i = 0; i < 8; i += 1) {
     suffix += ID_ALPHABET[Math.floor(Math.random() * ID_ALPHABET.length)]
@@ -17,8 +30,9 @@ export function createId(prefix: 'sng' | 'trk' | 'clp' | 'pat' | 'sec'): string 
 }
 
 /** Sensible starting instrument for each role, so a newly added track makes sound
- *  immediately instead of needing a second configuration step. */
-const DEFAULT_PRESET: Record<TrackRole, string> = {
+ *  immediately instead of needing a second configuration step. `vocal` is absent on
+ *  purpose: it is an audio role, and audio tracks have no instrument. */
+const DEFAULT_PRESET: Partial<Record<TrackRole, string>> = {
   drums: 'drum-kit',
   bass: 'analog-bass',
   chords: 'rhodes',
@@ -38,6 +52,7 @@ export function createSong(init: Partial<Song> = {}): Song {
     key: { root: 0, scale: 'minor' },
     sections: [],
     patterns: [],
+    assets: [],
     tracks: [],
     master: { volume: 0, effects: [] },
     createdAt: now,
@@ -46,10 +61,13 @@ export function createSong(init: Partial<Song> = {}): Song {
   }
 }
 
-export function createTrack(init: Partial<Track> & { name: string; role: TrackRole }): Track {
+export function createMidiTrack(
+  init: Partial<MidiTrack> & { name: string; role: TrackRole },
+): MidiTrack {
   return {
     id: createId('trk'),
-    instrument: { preset: DEFAULT_PRESET[init.role], params: {} },
+    kind: 'midi',
+    instrument: { preset: DEFAULT_PRESET[init.role] ?? 'warm-pad', params: {} },
     volume: -6,
     pan: 0,
     mute: false,
@@ -61,6 +79,38 @@ export function createTrack(init: Partial<Track> & { name: string; role: TrackRo
   }
 }
 
+export function createAudioTrack(init: Partial<AudioTrack> & { name: string }): AudioTrack {
+  return {
+    id: createId('trk'),
+    kind: 'audio',
+    role: 'vocal',
+    armed: false,
+    tuning: { enabled: false, retuneSpeed: 0.6, strength: 0.85, key: null },
+    volume: -6,
+    pan: 0,
+    mute: false,
+    solo: false,
+    color: 0,
+    effects: [],
+    clips: [],
+    ...init,
+  }
+}
+
+export function isMidiTrack(track: Track): track is MidiTrack {
+  return track.kind === 'midi'
+}
+
+export function isAudioTrack(track: Track): track is AudioTrack {
+  return track.kind === 'audio'
+}
+
+export function createAudioAsset(
+  init: Partial<AudioAsset> & { file: string; name: string; durationSeconds: number },
+): AudioAsset {
+  return { id: createId('ast'), sampleRate: 48000, channels: 2, ...init }
+}
+
 export function createPattern(
   init: Partial<Pattern> & { name: string; lengthTicks: number },
 ): Pattern {
@@ -68,9 +118,23 @@ export function createPattern(
 }
 
 export function createClip(
-  init: Partial<Clip> & { startTick: number; lengthTicks: number },
-): Clip {
+  init: Partial<MidiClip> & { startTick: number; lengthTicks: number },
+): MidiClip {
   return { id: createId('clp'), transpose: 0, velocityScale: 1, ...init }
+}
+
+export function createAudioClip(
+  init: Partial<AudioClip> & { assetId: string; startTick: number; lengthTicks: number },
+): AudioClip {
+  return {
+    id: createId('clp'),
+    offsetSeconds: 0,
+    gain: 0,
+    fadeInSeconds: 0,
+    fadeOutSeconds: 0,
+    transpose: 0,
+    ...init,
+  }
 }
 
 export function createSection(
@@ -90,7 +154,7 @@ export function createNote(init: Partial<Note> & { start: number; pitch: number 
 /** Notes a clip actually plays, with its transpose and velocity scaling applied and
  *  its pattern resolved. The single place that understands clip-to-pattern indirection,
  *  used by the audio engine, MIDI export and the piano roll alike. */
-export function resolveClipNotes(clip: Clip, patterns: readonly Pattern[]): Note[] {
+export function resolveClipNotes(clip: MidiClip, patterns: readonly Pattern[]): Note[] {
   const source = clip.notes ?? patterns.find((p) => p.id === clip.patternId)?.notes ?? []
 
   const notes: Note[] = []

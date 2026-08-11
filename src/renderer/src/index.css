@@ -1,19 +1,61 @@
-/* Placeholder styling only.
- *
- * The real design system arrives at M1, after the mockup is approved. Everything here
- * exists to make the M0 boot check legible and is expected to be deleted. */
+@import './ui/tokens.css';
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
 }
 
 body {
   margin: 0;
-  background: #0a0b0d;
-  color: #e8eaed;
-  font: 13px/1.5 system-ui, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-hi);
+  font-family: var(--ui);
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  /* The window is frameless and fills the screen; nothing should scroll it. */
+  overflow: hidden;
 }
 
-#root {
-  padding: 24px;
+button {
+  font-family: inherit;
+}
+
+/* Scrollbars, matched to the panels they sit in. Chromium-only, which is all we
+   ship to. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-control);
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--bg-control-hi);
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
 }

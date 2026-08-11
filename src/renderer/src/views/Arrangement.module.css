@@ -1,0 +1,246 @@
+.arrangement {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-deep);
+}
+
+/* --- Ruler ---------------------------------------------------------------- */
+
+.ruler {
+  display: grid;
+  grid-template-columns: var(--track-header-w) 1fr;
+  height: 34px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.rulerCorner {
+  border-right: 1px solid var(--line);
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0 4px 10px;
+  font-size: 11px;
+  color: var(--text-lo);
+}
+
+.rulerLane {
+  position: relative;
+  cursor: pointer;
+}
+
+.section {
+  position: absolute;
+  top: 0;
+  height: 15px;
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+  font-size: 11px;
+  color: var(--text-mid);
+  border-left: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.barTick {
+  position: absolute;
+  bottom: 0;
+  height: 19px;
+  padding-left: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-lo);
+  border-left: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* --- Tracks --------------------------------------------------------------- */
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+  min-height: 0;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: var(--track-header-w) 1fr;
+  height: var(--row-h);
+  border-bottom: 1px solid var(--line);
+}
+
+.trackHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--line);
+}
+
+.trackColor {
+  width: 3px;
+  align-self: stretch;
+  flex: none;
+}
+
+.trackIcon {
+  margin-left: 7px;
+}
+
+.trackName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 1px;
+  color: var(--text-hi);
+  font-size: 12px;
+}
+
+.trackPreset {
+  display: block;
+  font-size: 11px;
+  color: var(--text-lo);
+}
+
+.toggle {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  color: var(--text-lo);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+  flex: none;
+}
+
+.toggle:hover {
+  color: var(--text-hi);
+  background: var(--bg-control-hi);
+}
+
+.toggle:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.toggle.mute {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toggle.solo {
+  background: rgba(79, 176, 106, 0.18);
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.lane {
+  position: relative;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--line) 0 1px,
+    transparent 1px var(--bar-width)
+  );
+}
+
+.lane.muted {
+  opacity: 0.32;
+}
+
+/* --- Clips ---------------------------------------------------------------- */
+
+.clip {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border: 1px solid var(--clip-color);
+  background: color-mix(in srgb, var(--clip-color) 16%, transparent);
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  display: block;
+}
+
+.clip:hover {
+  background: color-mix(in srgb, var(--clip-color) 26%, transparent);
+}
+
+.clip:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.clip.selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.clipTitle {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 14px;
+  padding: 0 4px;
+  background: color-mix(in srgb, var(--clip-color) 30%, transparent);
+  color: var(--text-hi);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clipNotes {
+  position: absolute;
+  inset: 15px 2px 3px;
+}
+
+.note {
+  position: absolute;
+  height: 2px;
+  background: var(--clip-color);
+  border-radius: 1px;
+}
+
+/* --- Playhead ------------------------------------------------------------- */
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 0 0 5px rgba(76, 141, 255, 0.45);
+}
+
+.playhead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -3px;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 5px solid var(--accent);
+}
+
+.empty {
+  padding: 24px;
+  color: var(--text-lo);
+  font-size: 11px;
+}

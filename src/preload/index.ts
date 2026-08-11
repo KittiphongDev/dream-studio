@@ -21,6 +21,16 @@ const api: DreamStudioApi = {
       return () => ipcRenderer.off(IPC.songChanged, handler)
     },
   },
+  window: {
+    minimize: () => ipcRenderer.send(IPC.windowMinimize),
+    toggleMaximize: () => ipcRenderer.send(IPC.windowToggleMaximize),
+    close: () => ipcRenderer.send(IPC.windowClose),
+    onMaximizedChange: (listener) => {
+      const handler = (_event: unknown, maximized: boolean): void => listener(maximized)
+      ipcRenderer.on(IPC.windowMaximizedChanged, handler)
+      return () => ipcRenderer.off(IPC.windowMaximizedChanged, handler)
+    },
+  },
 }
 
 contextBridge.exposeInMainWorld('dreamstudio', api)

@@ -1,6 +1,13 @@
 import * as Tone from 'tone'
 
-import { PPQ, resolveClipNotes, songLengthTicks, type Song, type Track } from '@shared/song'
+import {
+  PPQ,
+  isMidiTrack,
+  resolveClipNotes,
+  songLengthTicks,
+  type MidiTrack,
+  type Song,
+} from '@shared/song'
 
 import { createEffectChain } from './effects'
 import { createVoice, type InstrumentVoice } from './voices'
@@ -76,7 +83,7 @@ export class AudioEngine {
 
   /** What the instrument and effect graph is made of. Mixer values are excluded on
    *  purpose: those are applied in place and must not trigger a rebuild. */
-  private static signatureOf(track: Track): string {
+  private static signatureOf(track: MidiTrack): string {
     return JSON.stringify([track.instrument, track.effects])
   }
 
@@ -113,6 +120,10 @@ export class AudioEngine {
     const anySolo = song.tracks.some((track) => track.solo)
 
     for (const track of song.tracks) {
+      // Audio tracks need decoded buffers from the project folder, which arrives with
+      // the recording and import work. They are skipped rather than half-played.
+      if (!isMidiTrack(track)) continue
+
       const signature = AudioEngine.signatureOf(track)
       let chain = this.chains.get(track.id)
 
@@ -136,7 +147,7 @@ export class AudioEngine {
     }
   }
 
-  private buildChain(track: Track, signature: string): TrackChain {
+  private buildChain(track: MidiTrack, signature: string): TrackChain {
     const voice = createVoice(track.instrument.preset, track.instrument.params)
     const panner = new Tone.Panner(track.pan)
     const volume = new Tone.Volume(track.volume)
@@ -179,7 +190,7 @@ export class AudioEngine {
    * Times and durations are ticks notation rather than seconds so Tone resolves them
    * against the transport's current tempo — the song stays in time if the tempo moves.
    */
-  private scheduleTrack(track: Track, chain: TrackChain, song: Song): void {
+  private scheduleTrack(track: MidiTrack, chain: TrackChain, song: Song): void {
     chain.part?.dispose()
 
     const events: ScheduledNote[] = []

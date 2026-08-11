@@ -50,7 +50,7 @@ export const keySchema = z.object({
   scale: scaleNameSchema,
 })
 
-export const trackRoleSchema = z.enum(['drums', 'bass', 'chords', 'lead', 'pad', 'fx'])
+export const trackRoleSchema = z.enum(['drums', 'bass', 'chords', 'lead', 'pad', 'fx', 'vocal'])
 
 /**
  * A note.
@@ -84,7 +84,7 @@ export const patternSchema = z.object({
  * written once and placed four times. `transpose` lets the same pattern serve a
  * chorus and a modulated final chorus without duplicating a single note.
  */
-export const clipSchema = z
+export const midiClipSchema = z
   .object({
     id: z.string(),
     name: z.string().optional(),
@@ -100,6 +100,66 @@ export const clipSchema = z
   .refine((clip) => (clip.patternId === undefined) !== (clip.notes === undefined), {
     message: 'A clip must have either a patternId or its own notes, but not both.',
   })
+
+/**
+ * A recorded or imported audio file belonging to the project.
+ *
+ * The file itself lives in the project folder's `audio/` directory, which is why a
+ * project is a folder rather than a single document — audio cannot live inside JSON.
+ * Waveform peak data is deliberately *not* stored here: it would dwarf everything
+ * else in the file and in any AI context window that reads it. The renderer computes
+ * peaks when it loads an asset and caches them in memory.
+ */
+export const audioAssetSchema = z.object({
+  id: z.string(),
+  /** Filename within the project's `audio/` directory. Never an absolute path, so a
+   *  project folder stays portable between machines. */
+  file: z.string(),
+  /** What to show the user — the original name of an imported file. */
+  name: z.string(),
+  durationSeconds: z.number().positive(),
+  sampleRate: z.number().int().positive(),
+  channels: z.union([z.literal(1), z.literal(2)]),
+})
+
+/**
+ * A placement of recorded audio on the timeline.
+ *
+ * Position is musical (ticks) but `offsetSeconds` is not: trimming into a recording
+ * addresses the waveform itself, which does not stretch when the tempo changes. Mixing
+ * the two units in one object is deliberate — pretending audio is tempo-relative is
+ * how takes end up silently out of sync.
+ */
+export const audioClipSchema = z.object({
+  id: z.string(),
+  name: z.string().optional(),
+  assetId: z.string(),
+  startTick: z.number().int().min(0),
+  lengthTicks: z.number().int().positive(),
+  /** Trim from the start of the source audio. */
+  offsetSeconds: z.number().min(0).default(0),
+  gain: z.number().min(-60).max(12).default(0),
+  fadeInSeconds: z.number().min(0).max(30).default(0),
+  fadeOutSeconds: z.number().min(0).max(30).default(0),
+  /** Semitones. Applied on top of any pitch correction. */
+  transpose: z.number().min(-24).max(24).default(0),
+})
+
+/**
+ * Pitch correction for an audio track.
+ *
+ * `key: null` means follow the song's key, which is the point of having a structured
+ * document underneath: tuning doesn't have to ask what key you're in. An explicit key
+ * is the escape hatch for a section that modulates away from the song.
+ */
+export const tuningSchema = z.object({
+  enabled: z.boolean().default(false),
+  /** 0 is a slow, natural drift toward the note; 1 snaps instantly and audibly. */
+  retuneSpeed: z.number().min(0).max(1).default(0.6),
+  /** How much of the detected error to correct. 0 leaves the take untouched. */
+  strength: z.number().min(0).max(1).default(0.85),
+  key: keySchema.nullable().default(null),
+})
 
 export const effectSchema = z.discriminatedUnion('type', [
   z.object({
@@ -148,11 +208,11 @@ export const instrumentSchema = z.object({
   params: z.record(z.string(), z.number()).default({}),
 })
 
-export const trackSchema = z.object({
+/** Everything both kinds of track share. */
+const trackBase = {
   id: z.string(),
   name: z.string(),
   role: trackRoleSchema,
-  instrument: instrumentSchema,
   /** Decibels. 0 is unity gain. */
   volume: z.number().min(-60).max(6),
   pan: z.number().min(-1).max(1),
@@ -162,8 +222,33 @@ export const trackSchema = z.object({
    *  project restyles with the theme. */
   color: z.number().int().min(0),
   effects: z.array(effectSchema),
-  clips: z.array(clipSchema),
+}
+
+/**
+ * Tracks come in two kinds, discriminated rather than merged.
+ *
+ * A MIDI track is symbolic — notes, played by an instrument. An audio track is the
+ * opposite — sound, with no notes to speak of. Giving them one shape with half the
+ * fields optional would mean every consumer guessing which half is populated; the
+ * union makes the compiler answer that instead.
+ */
+export const midiTrackSchema = z.object({
+  ...trackBase,
+  kind: z.literal('midi'),
+  instrument: instrumentSchema,
+  clips: z.array(midiClipSchema),
 })
+
+export const audioTrackSchema = z.object({
+  ...trackBase,
+  kind: z.literal('audio'),
+  /** Armed to receive input on the next record pass. */
+  armed: z.boolean().default(false),
+  tuning: tuningSchema,
+  clips: z.array(audioClipSchema),
+})
+
+export const trackSchema = z.discriminatedUnion('kind', [midiTrackSchema, audioTrackSchema])
 
 /** A named span of the arrangement — intro, verse, chorus. Drives both the UI ruler
  *  and the vocabulary the AI uses to talk about structure. */
@@ -183,6 +268,9 @@ export const songSchema = z.object({
   key: keySchema,
   sections: z.array(sectionSchema),
   patterns: z.array(patternSchema),
+  /** Recorded and imported audio. The files sit in the project folder alongside this
+   *  document; these entries are the index. */
+  assets: z.array(audioAssetSchema),
   tracks: z.array(trackSchema),
   master: z.object({
     volume: z.number().min(-60).max(6),
@@ -198,9 +286,14 @@ export type Key = z.infer<typeof keySchema>
 export type TrackRole = z.infer<typeof trackRoleSchema>
 export type Note = z.infer<typeof noteSchema>
 export type Pattern = z.infer<typeof patternSchema>
-export type Clip = z.infer<typeof clipSchema>
+export type MidiClip = z.infer<typeof midiClipSchema>
+export type AudioClip = z.infer<typeof audioClipSchema>
+export type AudioAsset = z.infer<typeof audioAssetSchema>
+export type Tuning = z.infer<typeof tuningSchema>
 export type Effect = z.infer<typeof effectSchema>
 export type Instrument = z.infer<typeof instrumentSchema>
+export type MidiTrack = z.infer<typeof midiTrackSchema>
+export type AudioTrack = z.infer<typeof audioTrackSchema>
 export type Track = z.infer<typeof trackSchema>
 export type Section = z.infer<typeof sectionSchema>
 export type Song = z.infer<typeof songSchema>

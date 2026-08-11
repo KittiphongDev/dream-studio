@@ -1,0 +1,71 @@
+/* ---------------------------------------------------------------------------
+   DreamStudio design tokens
+   ---------------------------------------------------------------------------
+
+   The single source of truth for colour and type. Components reference these
+   variables and never hard-code a colour — that is what lets the whole app be
+   restyled from this one file.
+
+   The approved reference design lives in design/interface.html. If you change a
+   value here, change it there too so the spec stays honest.
+
+   Neutral dark in the register of Discord and VS Code: grey with only a trace of
+   blue so it doesn't go muddy, and nowhere near black. Content surfaces sit
+   lighter than the chrome around them.
+
+   Deliberately single-theme. This is an instrument, not a document.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Surfaces, from content outward to chrome. */
+  --bg-deep: #212428;
+  --bg-panel: #1c1e22;
+  --bg-raised: #282b30;
+  --bg-control: #32363c;
+  --bg-control-hi: #3d4249;
+
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.14);
+
+  /* Three text tiers, all clearing WCAG AA against --bg-deep at the sizes they
+     are used: 11.9, 6.7 and 4.9 to 1. Do not darken --text-lo any further; it
+     was previously 3.7 and measurably too low to read. */
+  --text-hi: #dfe1e5;
+  --text-mid: #a5aab2;
+  --text-lo: #8b919b;
+
+  /* One accent, used only for playhead, focus and active state. */
+  --accent: #4c8dff;
+  --accent-dim: rgba(76, 141, 255, 0.18);
+
+  /* Semantic. Never decorative. */
+  --rec: #e05561;
+  --good: #4fb06a;
+
+  /* Categorical track palette in the One Dark register. Deliberately contains no
+     blue, so nothing competes with the accent. Tracks store an index into this
+     scale rather than a colour, so the project restyles with the theme. */
+  --trk-0: #e06c75;
+  --trk-1: #d19a66;
+  --trk-2: #56b6c2;
+  --trk-3: #c678dd;
+  --trk-4: #e5c07b;
+  --trk-5: #98c379;
+
+  /* The interface is set in the system UI face. Monospace is for numbers alone,
+     where tabular figures stop readouts jittering as digits change. */
+  --ui: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+
+  /* Layout constants shared across components. */
+  --track-header-w: 164px;
+  --row-h: 46px;
+  --titlebar-h: 30px;
+  --transport-h: 54px;
+  --statusbar-h: 26px;
+}
+
+/* Number of entries in the track palette, so code and CSS agree. */
+:root {
+  --track-palette-size: 6;
+}

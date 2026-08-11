@@ -19,8 +19,10 @@ function createWindow(): BrowserWindow {
     minWidth: 1100,
     minHeight: 700,
     show: false,
-    // Matches the app background so launch doesn't flash white.
-    backgroundColor: '#0A0B0D',
+    // The app draws its own title bar, so the OS one is removed entirely.
+    frame: false,
+    // Matches --bg-deep so launch doesn't flash white.
+    backgroundColor: '#212428',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -31,6 +33,13 @@ function createWindow(): BrowserWindow {
 
   // Avoid showing an unpainted window.
   window.on('ready-to-show', () => window.show())
+
+  // The custom title bar has to render the right control, and the OS can maximise a
+  // window without the renderer being involved (snapping, double-clicking the bar).
+  const sendMaximized = (): void =>
+    window.webContents.send(IPC.windowMaximizedChanged, window.isMaximized())
+  window.on('maximize', sendMaximized)
+  window.on('unmaximize', sendMaximized)
 
   // Anything that wants a new window is an external link; hand it to the real browser.
   window.webContents.setWindowOpenHandler(({ url }) => {
@@ -53,6 +62,20 @@ function registerIpc(): void {
   ipcMain.handle(IPC.songUndo, () => store.undo())
   ipcMain.handle(IPC.songRedo, () => store.redo())
   ipcMain.handle(IPC.songRevertTo, (_event, entryId: string) => store.revertTo(entryId))
+
+  // Window controls are addressed to the sender's own window rather than a captured
+  // reference, so they keep working once there is more than one window open.
+  const senderWindow = (event: Electron.IpcMainEvent): BrowserWindow | null =>
+    BrowserWindow.fromWebContents(event.sender)
+
+  ipcMain.on(IPC.windowMinimize, (event) => senderWindow(event)?.minimize())
+  ipcMain.on(IPC.windowClose, (event) => senderWindow(event)?.close())
+  ipcMain.on(IPC.windowToggleMaximize, (event) => {
+    const window = senderWindow(event)
+    if (!window) return
+    if (window.isMaximized()) window.unmaximize()
+    else window.maximize()
+  })
 
   // The store is the authority; every window mirrors it.
   store.subscribe(() => {

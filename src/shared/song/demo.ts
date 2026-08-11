@@ -1,4 +1,4 @@
-import { createClip, createPattern, createSection, createSong, createTrack } from './factory'
+import { createClip, createMidiTrack, createPattern, createSection, createSong } from './factory'
 import type { Note, Song } from './schema'
 import { pitchToMidi, ticksPerBar } from './time'
 
@@ -87,7 +87,7 @@ export function demoSong(): Song {
     ],
     patterns: [drums, bass, chords, pad],
     tracks: [
-      createTrack({
+      createMidiTrack({
         name: 'Drums',
         role: 'drums',
         volume: -8,
@@ -98,7 +98,7 @@ export function demoSong(): Song {
           createClip({ startTick: i * BAR * 2, lengthTicks: BAR * 2, patternId: drums.id }),
         ),
       }),
-      createTrack({
+      createMidiTrack({
         name: 'Bass',
         role: 'bass',
         volume: -6,
@@ -107,7 +107,7 @@ export function demoSong(): Song {
           createClip({ startTick: i * BAR * 4, lengthTicks: BAR * 4, patternId: bass.id }),
         ),
       }),
-      createTrack({
+      createMidiTrack({
         name: 'Rhodes',
         role: 'chords',
         volume: -12,
@@ -117,7 +117,7 @@ export function demoSong(): Song {
           createClip({ startTick: i * BAR * 4, lengthTicks: BAR * 4, patternId: chords.id }),
         ),
       }),
-      createTrack({
+      createMidiTrack({
         name: 'Pad',
         role: 'pad',
         volume: -18,

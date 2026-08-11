@@ -1,0 +1,90 @@
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 14px;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--line);
+}
+
+.buttons {
+  display: flex;
+  gap: 2px;
+}
+
+.button {
+  width: 34px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  color: var(--text-mid);
+  cursor: pointer;
+  padding: 0;
+}
+
+.button:hover {
+  background: var(--bg-control-hi);
+  color: var(--text-hi);
+}
+
+.button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.button svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+.button.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.button.record:hover {
+  color: var(--rec);
+}
+
+.divider {
+  width: 1px;
+  height: 30px;
+  background: var(--line);
+}
+
+.readout {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.label {
+  font-size: 11px;
+  color: var(--text-lo);
+}
+
+/* Numbers are the one place monospace earns its keep: tabular figures stop the
+   position counter twitching as its digits change. */
+.value {
+  font-family: var(--mono);
+  font-size: 19px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--text-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+.value.dim {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-mid);
+  padding-top: 5px;
+}
+
+.value.playing {
+  color: var(--accent);
+}

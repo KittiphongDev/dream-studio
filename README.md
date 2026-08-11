@@ -1,0 +1,144 @@
+# DreamStudio
+
+A desktop music studio you compose by prompting. Describe a song, hear it, then refine
+it in plain language — "make the chorus bass syncopated", "swap the pad for a Rhodes".
+An AI reaches the app either through a docked assistant panel or over
+[MCP](https://modelcontextprotocol.io), so Claude Desktop can drive the studio directly.
+
+The idea that makes this work: **a song is structured data, not an audio file.** Tracks,
+clips, notes, instruments and effects live in a JSON document, and audio is *rendered*
+from it. That is what makes "edit by prompt" real — the AI can change bar 9's bass line
+without regenerating anything. A neural audio model can only re-roll the whole track,
+which is a slot machine rather than a studio.
+
+---
+
+## Status
+
+This is early. What follows is accurate rather than aspirational.
+
+| Area | State |
+|---|---|
+| Song document, schema, validation, undo | Working |
+| Audio engine — six synth voices, effects, transport | Working |
+| App shell — window chrome, transport, arrangement, browser | Working |
+| Pitch detection and tuning maths | Working, not yet applied to audio |
+| Piano roll, mixer, clip editing | Not started |
+| AI assistant panel | Not started |
+| MCP server | Not started |
+| Recording, import/export, project files | Not started |
+
+Run it and press play: the demo song is an eight-bar lo-fi loop in F minor and it plays.
+
+---
+
+## Getting started
+
+**Prerequisites:** Node 22 or newer, and npm 10+. No other tooling is required.
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run dev` starts Vite and opens the Electron window with hot reload for the renderer.
+Changes to main-process code restart the app automatically.
+
+### If the window doesn't open
+
+The most likely cause is that Electron's binary didn't download during `npm install` —
+the npm package installs fine and only the ~100 MB binary is missing, so the failure is
+silent until launch, when it reports `Error: Electron uninstall`.
+
+```bash
+node node_modules/electron/install.js
+```
+
+---
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `npm run dev` | Run the app with hot reload |
+| `npm test` | Run the unit test suite once |
+| `npm run test:watch` | Run tests in watch mode |
+| `npm run typecheck` | Typecheck main, preload and renderer |
+| `npm run build` | Typecheck, then build all three bundles into `out/` |
+| `npm run smoke` | Build and run the boot smoke test (see below) |
+
+### The smoke test
+
+`npm run smoke` launches the real app, waits for the renderer to mount and complete its
+first IPC round trip, prints what the window actually displays, and exits with a pass or
+fail. It covers the whole path — store, IPC bridge, React — from a terminal, where nobody
+is looking at a window.
+
+```bash
+npm run smoke   # needs DREAMSTUDIO_SMOKE=1 in the environment
+```
+
+On PowerShell:
+
+```bash
+$env:DREAMSTUDIO_SMOKE='1'; npm run smoke
+```
+
+---
+
+## Project layout
+
+```
+src/
+├─ main/          Electron main process — owns the song document
+│  ├─ song/store.ts   The authoritative document, undo history, validation
+│  ├─ smoke.ts        Boot smoke test
+│  └─ index.ts        Window creation and IPC registration
+├─ preload/       The only bridge between renderer and main
+├─ renderer/      React UI and the Tone.js audio engine
+│  └─ src/
+│     ├─ audio/       Engine, instrument voices, effects
+│     ├─ state/       Hooks that mirror main-process state
+│     ├─ ui/          Design tokens and shared primitives
+│     └─ views/       Screen regions
+└─ shared/        Imported by every process — no Electron, no DOM
+   ├─ song/          Schema, time and pitch conversion, factories, theory
+   ├─ audio/         Pitch detection and correction
+   ├─ instruments.ts The instrument catalogue
+   └─ ipc.ts         Channel names and the preload API contract
+
+design/interface.html   The approved reference design, as a runnable page
+```
+
+**`src/shared` must stay free of Electron and DOM APIs.** It is imported by the main
+process, the renderer, the test runner and — later — the MCP server. Anything that
+reaches for `window` or `electron` belongs in `renderer` or `main`.
+
+---
+
+## Before you change anything
+
+Read [ARCHITECTURE.md](ARCHITECTURE.md). It is short, and it covers the three rules that
+are easy to violate by accident:
+
+1. The main process owns the song document. The renderer mirrors it and never edits it.
+2. Time is ticks and pitch is MIDI numbers everywhere inside the app. Bars, note names
+   and note values exist only at the boundaries.
+3. Colours come from `src/renderer/src/ui/tokens.css`. Never hard-code one.
+
+---
+
+## Testing
+
+```bash
+npm test
+```
+
+Tests live beside the code they cover, as `*.test.ts`. The suite deliberately
+concentrates on the things that are hard to eyeball and expensive to get wrong: tick and
+bar conversion, pitch and MIDI round-tripping, clip resolution, schema validation, and
+the pitch detector.
+
+Two of those tests exist because they caught real bugs — a pitch detector locking onto a
+subharmonic, and a scale-snapping tie rule that disagreed with its own documentation.
+Both are described in ARCHITECTURE.md; please don't relax them.

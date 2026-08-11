@@ -4,44 +4,53 @@
   /* ---------------------------------------------------------------------
      DreamStudio design tokens
 
-     Deliberately single-theme. This is an instrument, not a document: it is
-     used in dark rooms next to other dark tools, and a light variant would be
-     a different product. The neutrals are biased toward blue rather than
-     being pure grey, so surfaces read like backlit glass instead of soot.
+     Neutral dark in the register of Discord and VS Code: grey with only a
+     trace of blue so it doesn't go muddy, and nowhere near black. Content
+     surfaces sit *lighter* than the chrome around them, which is what makes
+     those apps feel calm rather than cavernous.
+
+     Deliberately single-theme — this is an instrument, not a document.
      --------------------------------------------------------------------- */
   :root {
-    --bg-deep: #0b0d10;
-    --bg-panel: #111419;
-    --bg-raised: #171b21;
-    --bg-control: #1f242b;
-    --bg-control-hi: #2a313a;
+    --bg-deep: #212428;      /* arrangement, piano roll, plots — the content */
+    --bg-panel: #1c1e22;     /* side panels, title bar, status bar */
+    --bg-raised: #282b30;    /* track headers, toolbars */
+    --bg-control: #32363c;   /* buttons, fields */
+    --bg-control-hi: #3d4249;
 
-    --line: rgba(150, 180, 214, 0.11);
-    --line-strong: rgba(150, 180, 214, 0.2);
+    --line: rgba(255, 255, 255, 0.07);
+    --line-strong: rgba(255, 255, 255, 0.14);
 
-    --text-hi: #e4e9ef;
-    --text-mid: #93a0ae;
-    --text-lo: #5c6773;
+    /* Three steps, all of which clear WCAG AA against the content ground at the
+       sizes they're used: 11.9, 6.7 and 4.9 to 1. The dimmest tier used to sit at
+       3.7, which is exactly the "hard to read" band. */
+    --text-hi: #dfe1e5;
+    --text-mid: #a5aab2;
+    --text-lo: #8b919b;
 
-    /* The one accent. VU needle, tube glow, peak LED. */
-    --amber: #ffa31a;
-    --amber-dim: rgba(255, 163, 26, 0.16);
+    /* One accent, and a quiet one: playhead, focus, active state. */
+    --accent: #4c8dff;
+    --accent-dim: rgba(76, 141, 255, 0.18);
 
     /* Semantic only — never used as decoration. */
-    --rec: #ff4d3d;
-    --good: #5fc98a;
+    --rec: #e05561;
+    --good: #4fb06a;
 
-    /* Categorical track palette: even lightness so no track shouts, spaced
-       far enough apart in hue to stay distinct at 6px wide. */
-    --trk-0: #f2705e;
-    --trk-1: #e8c15c;
-    --trk-2: #5ec8c0;
-    --trk-3: #c58fe8;
-    --trk-4: #8fa5f0;
-    --trk-5: #8fd16a;
+    /* Track colours in the One Dark register: familiar from VS Code, calmer
+       than saturated pastels, and deliberately no blue so nothing competes
+       with the accent. */
+    --trk-0: #e06c75;
+    --trk-1: #d19a66;
+    --trk-2: #56b6c2;
+    --trk-3: #c678dd;
+    --trk-4: #e5c07b;
+    --trk-5: #98c379;
 
-    --mono: "Cascadia Mono", "SF Mono", "JetBrains Mono", Consolas, ui-monospace, monospace;
-    --prose: system-ui, "Segoe UI", -apple-system, sans-serif;
+    /* The interface is set in the system UI face, not monospace. Mono is kept
+       for numbers alone, where tabular figures stop readouts from jittering. */
+    --ui: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --prose: var(--ui);
+    --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
 
     --row-h: 46px;
     --unit: 4px;
@@ -53,7 +62,7 @@
 
   body {
     margin: 0;
-    background: #07080a;
+    background: #131519;
     color: var(--text-hi);
     font-family: var(--prose);
     font-size: 14px;
@@ -80,11 +89,10 @@
 
   .masthead h1 {
     margin: 0;
-    font-family: var(--mono);
+    font-family: var(--ui);
     font-size: 15px;
     font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
 
   .masthead p {
@@ -96,12 +104,11 @@
   .stamp {
     margin-left: auto;
     padding: 3px 9px;
-    border: 1px solid var(--amber);
-    color: var(--amber);
-    font-family: var(--mono);
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--ui);
+    font-size: 12px;
+    letter-spacing: 0.01em;
   }
 
   /* --- The application window ----------------------------------------- */
@@ -118,8 +125,8 @@
     background: var(--bg-deep);
     border: 1px solid var(--line-strong);
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
-    font-family: var(--mono);
-    font-size: 11px;
+    font-family: var(--ui);
+    font-size: 12px;
     user-select: none;
   }
 
@@ -134,16 +141,15 @@
   }
 
   .wordmark {
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
+    letter-spacing: 0.02em;
     color: var(--text-mid);
   }
 
   .titlebar .doc {
     color: var(--text-lo);
-    font-size: 10px;
+    font-size: 12px;
     letter-spacing: 0.06em;
   }
 
@@ -189,7 +195,7 @@
   }
 
   .tbtn:focus-visible {
-    outline: 1px solid var(--amber);
+    outline: 1px solid var(--accent);
     outline-offset: 1px;
   }
 
@@ -200,9 +206,9 @@
   }
 
   .tbtn.is-active {
-    background: var(--amber-dim);
-    border-color: var(--amber);
-    color: var(--amber);
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   .tbtn.rec:hover {
@@ -218,14 +224,16 @@
   }
 
   .readout .label {
-    font-size: 9px;
-    letter-spacing: 0.16em;
+    font-size: 11px;
+    letter-spacing: 0.01em;
     color: var(--text-lo);
-    text-transform: uppercase;
   }
 
+  /* Numbers are the one place monospace earns its keep: tabular figures stop a
+     running position counter from twitching as the digits change. */
   .readout .value {
-    font-size: 20px;
+    font-family: var(--mono);
+    font-size: 19px;
     line-height: 1;
     font-weight: 600;
     color: var(--text-hi);
@@ -240,7 +248,7 @@
   }
 
   .readout .value.playing {
-    color: var(--amber);
+    color: var(--accent);
   }
 
   .divider {
@@ -273,7 +281,7 @@
     display: block;
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, var(--good), var(--amber) 78%, var(--rec));
+    background: linear-gradient(90deg, var(--good), var(--accent) 78%, var(--rec));
     transition: width 90ms linear;
   }
 
@@ -292,9 +300,8 @@
     padding: 0 10px;
     background: var(--bg-panel);
     border-bottom: 1px solid var(--line);
-    font-size: 9px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.01em;
     color: var(--text-lo);
     flex: none;
   }
@@ -315,9 +322,8 @@
 
   .group-label {
     padding: 12px 10px 5px;
-    font-size: 9px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.01em;
     color: var(--text-lo);
   }
 
@@ -337,7 +343,7 @@
   }
 
   .browser-item.is-current {
-    border-left-color: var(--amber);
+    border-left-color: var(--accent);
     color: var(--text-hi);
     background: var(--bg-raised);
   }
@@ -373,7 +379,7 @@
   /* Ruler -------------------------------------------------------------- */
   .ruler {
     display: grid;
-    grid-template-columns: 148px 1fr;
+    grid-template-columns: 164px 1fr;
     height: 34px;
     background: var(--bg-panel);
     border-bottom: 1px solid var(--line);
@@ -385,10 +391,9 @@
     display: flex;
     align-items: flex-end;
     padding: 0 0 4px 10px;
-    font-size: 9px;
-    letter-spacing: 0.16em;
+    font-size: 11px;
+    letter-spacing: 0.01em;
     color: var(--text-lo);
-    text-transform: uppercase;
   }
 
   .ruler-lane {
@@ -402,9 +407,8 @@
     display: flex;
     align-items: center;
     padding-left: 6px;
-    font-size: 9px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.01em;
     color: var(--text-mid);
     border-left: 1px solid var(--line-strong);
     background: rgba(150, 180, 214, 0.05);
@@ -417,16 +421,17 @@
     bottom: 0;
     height: 19px;
     padding-left: 5px;
-    font-size: 9px;
+    font-size: 11px;
     color: var(--text-lo);
     border-left: 1px solid var(--line);
+    font-family: var(--mono);
     font-variant-numeric: tabular-nums;
   }
 
   /* Track rows --------------------------------------------------------- */
   .track {
     display: grid;
-    grid-template-columns: 148px 1fr;
+    grid-template-columns: 164px 1fr;
     height: var(--row-h);
     border-bottom: 1px solid var(--line);
   }
@@ -477,10 +482,9 @@
   .track-name em {
     display: block;
     font-style: normal;
-    font-size: 9px;
-    letter-spacing: 0.1em;
+    font-size: 11px;
+    letter-spacing: 0.01em;
     color: var(--text-lo);
-    text-transform: uppercase;
   }
 
   .mini {
@@ -491,7 +495,7 @@
     background: var(--bg-control);
     border: 1px solid var(--line);
     color: var(--text-lo);
-    font-size: 9px;
+    font-size: 11px;
     cursor: pointer;
     padding: 0;
     font-family: inherit;
@@ -503,14 +507,14 @@
   }
 
   .mini:focus-visible {
-    outline: 1px solid var(--amber);
+    outline: 1px solid var(--accent);
     outline-offset: 1px;
   }
 
   .mini.on-m {
-    background: rgba(255, 163, 26, 0.18);
-    border-color: var(--amber);
-    color: var(--amber);
+    background: rgba(76, 141, 255, 0.2);
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   .mini.on-s {
@@ -534,7 +538,7 @@
     bottom: 0;
     width: 100%;
     height: 0%;
-    background: linear-gradient(0deg, var(--good), var(--amber));
+    background: linear-gradient(0deg, var(--good), var(--accent));
     transition: height 90ms linear;
   }
 
@@ -571,13 +575,13 @@
   }
 
   .clip:focus-visible {
-    outline: 1px solid var(--amber);
+    outline: 1px solid var(--accent);
     outline-offset: 1px;
   }
 
   .clip.is-selected {
-    border-color: var(--amber);
-    box-shadow: inset 0 0 0 1px var(--amber);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
 
   .clip-title {
@@ -589,7 +593,7 @@
     padding: 0 4px;
     background: color-mix(in srgb, var(--clip-c) 30%, transparent);
     color: var(--text-hi);
-    font-size: 9px;
+    font-size: 11px;
     line-height: 13px;
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -616,8 +620,8 @@
 
   @keyframes clip-flash {
     0% {
-      background: var(--amber);
-      border-color: var(--amber);
+      background: var(--accent);
+      border-color: var(--accent);
     }
     100% {
       background: color-mix(in srgb, var(--clip-c) 16%, transparent);
@@ -631,10 +635,10 @@
     top: 0;
     bottom: 0;
     width: 1px;
-    background: var(--amber);
+    background: var(--accent);
     pointer-events: none;
     z-index: 5;
-    box-shadow: 0 0 6px rgba(255, 163, 26, 0.55);
+    box-shadow: 0 0 5px rgba(76, 141, 255, 0.45);
   }
 
   .playhead::before {
@@ -644,7 +648,7 @@
     left: -3px;
     border-left: 3.5px solid transparent;
     border-right: 3.5px solid transparent;
-    border-top: 5px solid var(--amber);
+    border-top: 5px solid var(--accent);
   }
 
   /* Editor pane -------------------------------------------------------- */
@@ -672,9 +676,8 @@
     border-bottom: 1px solid transparent;
     color: var(--text-lo);
     font-family: inherit;
-    font-size: 9px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.01em;
     cursor: pointer;
   }
 
@@ -683,8 +686,8 @@
   }
 
   .tab[aria-selected="true"] {
-    color: var(--amber);
-    border-bottom-color: var(--amber);
+    color: var(--accent);
+    border-bottom-color: var(--accent);
     background: var(--bg-raised);
   }
 
@@ -694,9 +697,8 @@
     align-items: center;
     padding: 0 12px;
     color: var(--text-lo);
-    font-size: 9px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.01em;
   }
 
   .tabpanel {
@@ -727,7 +729,8 @@
     left: 0;
     right: 0;
     border-top: 1px solid rgba(0, 0, 0, 0.4);
-    font-size: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
     color: var(--text-lo);
     padding-left: 4px;
     line-height: 1;
@@ -736,12 +739,12 @@
   }
 
   .key.black {
-    background: #0d1013;
+    background: #17191d;
     color: transparent;
   }
 
   .key.white {
-    background: #1d222a;
+    background: #30353b;
   }
 
   .roll-grid {
@@ -801,9 +804,8 @@
   }
 
   .strip-name {
-    font-size: 9px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.01em;
     color: var(--text-hi);
     white-space: nowrap;
     overflow: hidden;
@@ -819,7 +821,7 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 34%, var(--bg-control-hi), #0e1114);
+    background: radial-gradient(circle at 50% 34%, var(--bg-control-hi), #1a1d21);
     border: 1px solid var(--line-strong);
     position: relative;
   }
@@ -831,7 +833,7 @@
     top: 4px;
     width: 1px;
     height: 11px;
-    background: var(--amber);
+    background: var(--accent);
     transform-origin: 50% 13px;
     transform: translateX(-50%) rotate(var(--rot, 0deg));
   }
@@ -849,7 +851,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: linear-gradient(0deg, rgba(255, 163, 26, 0.35), rgba(255, 163, 26, 0.08));
+    background: linear-gradient(0deg, rgba(76, 141, 255, 0.34), rgba(76, 141, 255, 0.08));
   }
 
   .fader-cap {
@@ -862,7 +864,8 @@
   }
 
   .strip-db {
-    font-size: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
     color: var(--text-mid);
     font-variant-numeric: tabular-nums;
   }
@@ -881,7 +884,7 @@
     padding: 1px 6px;
     border: 1px solid var(--line-strong);
     color: var(--text-mid);
-    font-size: 9px;
+    font-size: 11px;
     letter-spacing: 0.08em;
   }
 
@@ -903,10 +906,9 @@
   }
 
   .msg .who {
-    font-family: var(--mono);
-    font-size: 9px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+    font-family: var(--ui);
+    font-size: 11px;
+    letter-spacing: 0.01em;
     color: var(--text-lo);
     margin-bottom: 5px;
   }
@@ -927,7 +929,7 @@
      can be taken back. */
   .actions {
     margin-top: 10px;
-    border-left: 2px solid var(--amber);
+    border-left: 2px solid var(--accent);
     display: flex;
     flex-direction: column;
   }
@@ -939,8 +941,8 @@
     padding: 5px 8px;
     background: var(--bg-raised);
     border-bottom: 1px solid var(--line);
-    font-family: var(--mono);
-    font-size: 10px;
+    font-family: var(--ui);
+    font-size: 12px;
     color: var(--text-mid);
     letter-spacing: 0.02em;
     animation: action-in 260ms ease-out;
@@ -964,7 +966,7 @@
   .action .dot {
     width: 4px;
     height: 4px;
-    background: var(--amber);
+    background: var(--accent);
     flex: none;
   }
 
@@ -985,9 +987,8 @@
     border: 1px solid var(--line-strong);
     color: var(--text-lo);
     font-family: inherit;
-    font-size: 9px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.01em;
     cursor: pointer;
     opacity: 0;
   }
@@ -998,25 +999,24 @@
   }
 
   .revert:hover {
-    border-color: var(--amber);
-    color: var(--amber);
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   .thinking {
     display: flex;
     align-items: center;
     gap: 7px;
-    font-family: var(--mono);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--ui);
+    font-size: 12px;
+    letter-spacing: 0.01em;
     color: var(--text-lo);
   }
 
   .thinking i {
     width: 5px;
     height: 5px;
-    background: var(--amber);
+    background: var(--accent);
     animation: pulse 1s ease-in-out infinite;
   }
 
@@ -1047,7 +1047,7 @@
   }
 
   .composer-field:focus-within {
-    border-color: var(--amber);
+    border-color: var(--accent);
   }
 
   .composer textarea {
@@ -1077,9 +1077,9 @@
     height: 26px;
     display: grid;
     place-items: center;
-    background: var(--amber);
+    background: var(--accent);
     border: none;
-    color: #16120a;
+    color: #ffffff;
     cursor: pointer;
     font-family: inherit;
     font-size: 12px;
@@ -1105,9 +1105,8 @@
     background: var(--bg-panel);
     border-top: 1px solid var(--line);
     color: var(--text-lo);
-    font-size: 9px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.01em;
   }
 
   .statusbar .led {
@@ -1125,6 +1124,217 @@
     gap: 18px;
   }
 
+  /* Instrument icons ---------------------------------------------------- */
+  .icon {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .icon .solid {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .track-icon {
+    margin-left: 7px;
+  }
+
+  .browser-item .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* Menus --------------------------------------------------------------- */
+  .menu {
+    display: flex;
+    gap: 14px;
+    margin-left: 6px;
+  }
+
+  .menu button {
+    background: none;
+    border: none;
+    padding: 2px 0;
+    color: var(--text-mid);
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+
+  .menu button:hover {
+    color: var(--text-hi);
+  }
+
+  .menu button:focus-visible {
+    outline: 1px solid var(--accent);
+  }
+
+  /* Audio clips --------------------------------------------------------- */
+  .clip-wave {
+    position: absolute;
+    inset: 14px 2px 3px;
+  }
+
+  .clip-wave svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .mini.on-r {
+    background: rgba(255, 77, 61, 0.2);
+    border-color: var(--rec);
+    color: var(--rec);
+  }
+
+  .mini.on-r.armed {
+    animation: arm-blink 1.4s ease-in-out infinite;
+  }
+
+  @keyframes arm-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  /* Tune panel ---------------------------------------------------------- */
+  .tune {
+    display: grid;
+    grid-template-columns: 1fr 168px;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .tune-plot {
+    position: relative;
+    background: var(--bg-deep);
+    overflow: hidden;
+  }
+
+  .scale-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(150, 180, 214, 0.08);
+  }
+
+  .scale-line.tonic {
+    background: rgba(150, 180, 214, 0.2);
+  }
+
+  .scale-label {
+    position: absolute;
+    left: 5px;
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-lo);
+    background: var(--bg-deep);
+    padding-right: 3px;
+  }
+
+  .scale-label.tonic {
+    color: var(--text-mid);
+  }
+
+  .tune-controls {
+    border-left: 1px solid var(--line);
+    background: var(--bg-panel);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .ctl {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .ctl-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: 0.01em;
+    color: var(--text-lo);
+  }
+
+  .ctl-label b {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slider {
+    height: 4px;
+    background: var(--bg-control);
+    position: relative;
+    cursor: pointer;
+  }
+
+  .slider i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--accent);
+  }
+
+  .slider b {
+    position: absolute;
+    top: -3px;
+    width: 3px;
+    height: 10px;
+    background: var(--text-hi);
+    transform: translateX(-50%);
+  }
+
+  .legend {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: auto;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-lo);
+  }
+
+  .legend div {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .legend i {
+    width: 14px;
+    height: 0;
+    border-top: 1.5px solid currentColor;
+    flex: none;
+  }
+
+  .legend .raw {
+    color: var(--text-mid);
+  }
+
+  .legend .fixed {
+    color: var(--accent);
+  }
+
   /* --- Rationale below the mockup -------------------------------------- */
   .notes {
     margin-top: 56px;
@@ -1135,11 +1345,10 @@
 
   .note h2 {
     margin: 0 0 10px;
-    font-family: var(--mono);
-    font-size: 10px;
+    font-family: var(--ui);
+    font-size: 12px;
     letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--amber);
+    color: var(--accent);
   }
 
   .note p {
@@ -1168,8 +1377,8 @@
     padding: 4px 8px 4px 4px;
     background: var(--bg-panel);
     border: 1px solid var(--line);
-    font-family: var(--mono);
-    font-size: 9px;
+    font-family: var(--ui);
+    font-size: 11px;
     letter-spacing: 0.06em;
     color: var(--text-mid);
   }
@@ -1202,10 +1411,9 @@
   .specimen .tag {
     width: 78px;
     flex: none;
-    font-family: var(--mono);
-    font-size: 9px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-family: var(--ui);
+    font-size: 11px;
+    letter-spacing: 0.01em;
     color: var(--text-lo);
   }
 
@@ -1232,7 +1440,13 @@
       <!-- Title bar -->
       <div class="titlebar">
         <span class="wordmark">DreamStudio</span>
-        <span class="doc">late-transmission.dsong</span>
+        <nav class="menu">
+          <button>File</button>
+          <button>Edit</button>
+          <button>Track</button>
+          <button>View</button>
+        </nav>
+        <span class="doc">~/Music/Late Transmission/</span>
         <span class="win-controls"><span>—</span><span>▢</span><span>✕</span></span>
       </div>
 
@@ -1305,10 +1519,12 @@
           <section class="editor">
             <div class="tabs" role="tablist">
               <button class="tab" role="tab" aria-selected="true" data-tab="roll">Piano roll</button>
+              <button class="tab" role="tab" aria-selected="false" data-tab="tune">Tune</button>
               <button class="tab" role="tab" aria-selected="false" data-tab="mixer">Mixer</button>
               <span class="tab-meta" id="editor-meta"></span>
             </div>
             <div class="tabpanel" id="panel-roll" role="tabpanel"></div>
+            <div class="tabpanel" id="panel-tune" role="tabpanel" hidden></div>
             <div class="tabpanel" id="panel-mixer" role="tabpanel" hidden></div>
           </section>
         </div>
@@ -1358,16 +1574,21 @@
       <h2>Palette</h2>
       <div class="tokens" id="token-list"></div>
       <p>
-        The neutrals are biased toward blue rather than being pure grey, so surfaces
-        read as backlit glass instead of soot. <strong>Amber is the only accent</strong> —
-        playhead, focus, active state, meters — taken from the VU needles and peak
-        LEDs of the hardware this tool descends from. Red means record and clipping,
-        green means signal; neither is ever used decoratively.
+        Neutral dark in the register of Discord and VS Code — grey with only a trace of
+        blue so it doesn't go muddy, and nowhere near black. Content surfaces sit
+        <em>lighter</em> than the chrome around them, which is what makes those apps
+        feel calm rather than cavernous.
       </p>
       <p>
-        Track colors are a separate categorical scale at even lightness, so eight
-        tracks stay distinguishable at six pixels wide without any one of them
-        dominating the arrangement.
+        <strong>One quiet accent</strong> carries playhead, focus and active state. Red
+        means record and clipping, green means signal; neither is ever decorative. An
+        earlier version used a saturated amber borrowed from VU meters and tube glow —
+        true to the hardware, but too loud to sit in front of for hours.
+      </p>
+      <p>
+        Track colours are a separate categorical scale in the One Dark register:
+        familiar from VS Code, calmer than saturated pastels, and deliberately
+        containing no blue so nothing competes with the accent.
       </p>
     </section>
 
@@ -1376,26 +1597,31 @@
       <div class="specimen">
         <div class="row">
           <span class="tag">Readout</span>
-          <span style="font-family: var(--mono); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums">003 : 2 : 240</span>
+          <span style="font-family: var(--mono); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums">003 : 2 : 240</span>
         </div>
         <div class="row">
-          <span class="tag">Chrome</span>
-          <span style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em">Rhodes · chords · −12 dB</span>
+          <span class="tag">Track</span>
+          <span style="font-size: 12px; color: var(--text-hi)">Rhodes</span>
         </div>
         <div class="row">
           <span class="tag">Label</span>
-          <span style="font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-lo)">Arrangement</span>
+          <span style="font-size: 11px; color: var(--text-lo)">Arrangement</span>
         </div>
         <div class="row">
           <span class="tag">Conversation</span>
-          <span style="font-family: var(--prose); font-size: 13.5px; color: var(--text-mid)">Make the chorus bass syncopated.</span>
+          <span style="font-size: 13.5px; color: var(--text-mid)">Make the chorus bass syncopated.</span>
         </div>
       </div>
       <p style="margin-top: 14px">
-        <strong>The machine speaks in mono; the conversation does not.</strong> Every
-        piece of chrome is monospaced, uppercase and letter-spaced the way hardware
-        panels are silkscreened. The assistant thread is the only proportional type in
-        the application, which is what makes it read as a person rather than a control.
+        Set in the system UI face at 11–12px, sentence case, with almost no letter
+        spacing. An earlier version set the whole interface in letter-spaced uppercase
+        monospace, the way hardware panels are silkscreened —
+        <strong>it looked right and read badly</strong>, so it's gone. Hierarchy now
+        comes from weight and colour instead of from tracking.
+      </p>
+      <p>
+        Monospace is kept for numbers alone, where tabular figures stop a running
+        position counter from twitching as its digits change.
       </p>
     </section>
 
@@ -1413,11 +1639,44 @@
     </section>
 
     <section class="note">
+      <h2>Icons, not just colour</h2>
+      <p>
+        Every instrument has a drawn mark on the same 16-unit grid, tinted with the
+        track colour — a kick drum head, piano keys, a low sine for bass, stacked
+        swells for the pad, a rising bar chart for the sweep, a microphone for a
+        recorded take.
+      </p>
+      <p>
+        Colour alone stops scaling past a handful of tracks, and it's the one channel a
+        colour-blind user may not have at all. <strong>The icon carries the meaning; the
+        colour reinforces it.</strong> Each mark shows the instrument's characteristic
+        gesture rather than a photograph of the object, which is what keeps it legible
+        at fourteen pixels.
+      </p>
+    </section>
+
+    <section class="note">
+      <h2>Recorded audio sits beside the notes</h2>
+      <p>
+        The Vocal track is a different kind of track: sound rather than notes, drawn as
+        a waveform, with a record-arm control that only exists on tracks that can
+        actually record. Because audio can't live inside JSON, a project becomes a
+        <strong>folder</strong> — the document plus an <code>audio/</code> directory —
+        which is what every DAW does, and why you get to choose where it goes.
+      </p>
+      <p>
+        The <strong>Tune</strong> tab shows both the detected pitch and the corrected
+        pitch together, because a correction you can't see is one you can't trust. It
+        snaps to F minor without being told: the song already knows its own key.
+      </p>
+    </section>
+
+    <section class="note">
       <h2>Every AI action is reversible</h2>
       <p>
         Actions hang off the message that caused them rather than accumulating in a
         separate log, so cause and effect stay in one place. Each one names exactly what
-        changed and carries its own <strong>revert</strong>, and edited clips flash amber
+        changed and carries its own <strong>revert</strong>, and edited clips flash the accent
         as they land so you can see what moved.
       </p>
       <p>
@@ -1532,7 +1791,10 @@
       { id: "chords", name: "Rhodes", role: "chords", preset: "rhodes", db: -12, color: 2,
         clips: [{ bar: 0, bars: 4, pat: "chords" }, { bar: 4, bars: 4, pat: "chords" }] },
       { id: "pad", name: "Pad", role: "pad", preset: "warm-pad", db: -18, color: 3,
-        clips: [{ bar: 4, bars: 4, pat: "pad" }] }
+        clips: [{ bar: 4, bars: 4, pat: "pad" }] },
+      { id: "vocal", name: "Vocal", role: "vocal", kind: "audio", preset: "recorded",
+        db: -9, color: 5, armed: true,
+        clips: [{ bar: 4, bars: 4, audio: "take-03.wav", seed: 7717 }] }
     ];
 
     var sections = [
@@ -1546,6 +1808,64 @@
     var trackColor = function (i) { return "var(--trk-" + i + ")"; };
 
     function pct(bars) { return (bars / TOTAL_BARS) * 100 + "%"; }
+
+    // ---------------------------------------------------------------
+    // Instrument icons
+    //
+    // Each draws the instrument's characteristic gesture on the same 16-unit
+    // grid, tinted with the track colour. A colour chip alone stops being
+    // readable once a project has more than a handful of tracks — and colour
+    // is the one channel a colour-blind user may not have at all.
+    // ---------------------------------------------------------------
+    var ICONS = {
+      "drum-kit": '<circle cx="8" cy="8" r="5.6"/><circle class="solid" cx="8" cy="8" r="1.9"/>',
+      "analog-bass":
+        '<path d="M1.5 8C2.8 3.6 5.2 3.6 6.5 8s3.7 4.4 5 0 2.2-2.7 3-1"/>',
+      rhodes:
+        '<rect x="2" y="3.5" width="12" height="9" rx="0.6"/><path d="M6 3.5v9M10 3.5v9"/>' +
+        '<rect class="solid" x="5" y="3.5" width="2" height="5.2"/>' +
+        '<rect class="solid" x="9" y="3.5" width="2" height="5.2"/>',
+      "warm-pad": '<path d="M1.5 13Q8 8 14.5 13M1.5 10Q8 5 14.5 10M1.5 7Q8 2 14.5 7"/>',
+      "pluck-lead": '<path d="M1.5 13.5L3.5 3c2.5 0 3 10.5 11 10.5"/>',
+      "noise-sweep": '<path d="M2 13.5v-1.6M5 13.5v-3.4M8 13.5v-5.2M11 13.5v-7M14 13.5v-8.8"/>',
+      recorded:
+        '<rect x="6" y="1.8" width="4" height="7.4" rx="2"/>' +
+        '<path d="M3.6 8.2a4.4 4.4 0 0 0 8.8 0M8 12.6v1.9M5.6 14.5h4.8"/>'
+    };
+
+    function svgIcon(preset, color, extraClass) {
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 16 16");
+      svg.setAttribute("class", "icon " + (extraClass || ""));
+      svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML = ICONS[preset] || ICONS["warm-pad"];
+      if (color) svg.style.color = color;
+      return svg;
+    }
+
+    // Deterministic so the same take always draws the same waveform.
+    function seeded(seed) {
+      return function () {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+    }
+
+    function wavePolygon(seed) {
+      var rand = seeded(seed);
+      var steps = 150;
+      var top = [];
+      var bottom = [];
+      for (var i = 0; i <= steps; i++) {
+        var t = i / steps;
+        // Phrase shape: two sung lines with a breath between them.
+        var phrase = Math.max(0, Math.sin(t * Math.PI * 2.1 - 0.4));
+        var amp = phrase * (0.45 + 0.55 * rand()) * 19;
+        top.push(t * 100 + "," + (20 - amp));
+        bottom.unshift(t * 100 + "," + (20 + amp));
+      }
+      return top.concat(bottom).join(" ");
+    }
 
     // ---------------------------------------------------------------
     // Ruler
@@ -1610,9 +1930,10 @@
         color.className = "track-color";
         color.style.background = trackColor(trk.color);
 
+        var icon = svgIcon(trk.preset, trackColor(trk.color), "track-icon");
+
         var name = document.createElement("div");
         name.className = "track-name";
-        name.innerHTML = "";
         name.appendChild(document.createTextNode(trk.name));
         var em = document.createElement("em");
         em.textContent = trk.preset;
@@ -1647,7 +1968,23 @@
         meter.appendChild(fill);
 
         head.appendChild(color);
+        head.appendChild(icon);
         head.appendChild(name);
+
+        // Only audio tracks can be armed, so the control simply isn't there on a
+        // MIDI track rather than being present and disabled.
+        if (trk.kind === "audio") {
+          var r = document.createElement("button");
+          r.className = "mini on-r" + (trk.armed ? " armed" : "");
+          r.textContent = "R";
+          r.title = "Record arm " + trk.name;
+          r.addEventListener("click", function () {
+            trk.armed = !trk.armed;
+            renderTracks();
+          });
+          head.appendChild(r);
+        }
+
         head.appendChild(m);
         head.appendChild(s);
         head.appendChild(meter);
@@ -1666,14 +2003,23 @@
 
           var title = document.createElement("div");
           title.className = "clip-title";
-          title.textContent = patterns[clip.pat].name;
-
-          var notes = document.createElement("div");
-          notes.className = "clip-notes";
-          notes.appendChild(clipMiniNotes(clip.pat, clip.bars));
-
+          title.textContent = clip.audio ? clip.audio : patterns[clip.pat].name;
           el.appendChild(title);
-          el.appendChild(notes);
+
+          if (clip.audio) {
+            var wave = document.createElement("div");
+            wave.className = "clip-wave";
+            wave.innerHTML =
+              '<svg viewBox="0 0 100 40" preserveAspectRatio="none">' +
+              '<polygon points="' + wavePolygon(clip.seed) + '" fill="' +
+              trackColor(trk.color) + '" opacity="0.8"/></svg>';
+            el.appendChild(wave);
+          } else {
+            var notes = document.createElement("div");
+            notes.className = "clip-notes";
+            notes.appendChild(clipMiniNotes(clip.pat, clip.bars));
+            el.appendChild(notes);
+          }
           el.addEventListener("click", function () {
             state.selected = key;
             renderTracks();
@@ -1691,14 +2037,15 @@
       var ph = document.createElement("div");
       ph.className = "playhead";
       ph.id = "playhead";
-      ph.style.left = "calc(148px + " + (state.tick / (TOTAL_BARS * BAR)) * 100 + "% * (100% - 148px) / 100%)";
       host.appendChild(ph);
       positionPlayhead();
 
       $("status-tracks").textContent = tracks.length + " tracks";
       var total = 0;
       tracks.forEach(function (t) {
-        t.clips.forEach(function (c) { total += patterns[c.pat].notes.length; });
+        t.clips.forEach(function (c) {
+          if (c.pat) total += patterns[c.pat].notes.length;
+        });
       });
       $("status-notes").textContent = total + " notes";
     }
@@ -1707,8 +2054,8 @@
       var ph = $("playhead");
       if (!ph) return;
       var frac = state.tick / (TOTAL_BARS * BAR);
-      // The lane starts after the 148px track header column.
-      ph.style.left = "calc(148px + (100% - 148px) * " + frac.toFixed(6) + ")";
+      // The lane starts after the track header column.
+      ph.style.left = "calc(164px + (100% - 164px) * " + frac.toFixed(6) + ")";
     }
 
     // ---------------------------------------------------------------
@@ -1812,7 +2159,7 @@
       tracks.concat([{ id: "master", name: "Master", db: -6, color: null }]).forEach(function (trk) {
         var strip = document.createElement("div");
         strip.className = "strip";
-        strip.style.setProperty("--strip-c", trk.color === null ? "var(--amber)" : trackColor(trk.color));
+        strip.style.setProperty("--strip-c", trk.color === null ? "var(--accent)" : trackColor(trk.color));
 
         var name = document.createElement("div");
         name.className = "strip-name";
@@ -1866,6 +2213,164 @@
     }
 
     // ---------------------------------------------------------------
+    // Tune
+    //
+    // The song already knows it is in F minor, so tuning doesn't ask — it snaps
+    // the detected pitch to the scale the composition is already using. Both
+    // curves are drawn together because the correction is only trustworthy if
+    // you can see how far it moved you.
+    // ---------------------------------------------------------------
+    var LO = 53, HI = 65;                 // F3 to F4
+    var SCALE_PCS = [5, 7, 8, 10, 0, 1, 3]; // F natural minor
+    var DEGREE_NAMES = { 53: "F3", 55: "G3", 56: "Ab3", 58: "Bb3", 60: "C4", 61: "Db4", 63: "Eb4", 65: "F4" };
+    var tune = { speed: 0.72, strength: 0.85 };
+
+    function inScale(p) { return SCALE_PCS.indexOf(((p % 12) + 12) % 12) !== -1; }
+
+    function snapToScale(p) {
+      var best = LO, bestD = 999;
+      for (var q = LO - 12; q <= HI + 12; q++) {
+        if (!inScale(q)) continue;
+        var d = Math.abs(q - p);
+        if (d < bestD) { bestD = d; best = q; }
+      }
+      return best;
+    }
+
+    // The plot shows a wider span than the scale it draws lines for: a singer scoops
+    // into the lowest note from below it, and that approach has to stay on screen or
+    // the correction appears to come from nowhere.
+    var VIEW_LO = LO - 2;
+    var VIEW_HI = HI + 1;
+
+    function yFor(p) { return ((VIEW_HI - p) / (VIEW_HI - VIEW_LO)) * 100; }
+
+    function tuneCurves() {
+      var phrase = [60, 63, 61, 60, 58, 60, 56, 53];
+      var steps = 320;
+      var rand = seeded(4242);
+      var wobble = 0;
+      var held = null;
+      var raw = [], fixed = [];
+      var alpha = 0.04 + tune.speed * 0.55;
+
+      for (var i = 0; i <= steps; i++) {
+        var t = i / steps;
+        var noteIndex = Math.min(phrase.length - 1, Math.floor(t * phrase.length));
+        var within = t * phrase.length - noteIndex;
+        var target = phrase[noteIndex];
+
+        // Singers arrive at a note from below and settle, then add vibrato.
+        var scoop = within < 0.18 ? -(1 - within / 0.18) * 1.15 : 0;
+        var vibrato = Math.sin(t * 128) * 0.28 * Math.min(1, within * 3);
+        wobble += (rand() - 0.5) * 0.16;
+        wobble *= 0.88;
+
+        var rawPitch = target + scoop + vibrato + wobble;
+        var snapped = snapToScale(rawPitch);
+        held = held === null ? rawPitch : held + (snapped - held) * alpha;
+        var out = rawPitch + (held - rawPitch) * tune.strength;
+
+        raw.push((t * 100).toFixed(2) + "," + yFor(rawPitch).toFixed(2));
+        fixed.push((t * 100).toFixed(2) + "," + yFor(out).toFixed(2));
+      }
+      return { raw: raw.join(" "), fixed: fixed.join(" ") };
+    }
+
+    function slider(label, value, onChange) {
+      var ctl = document.createElement("div");
+      ctl.className = "ctl";
+
+      var lab = document.createElement("div");
+      lab.className = "ctl-label";
+      lab.innerHTML = "<span>" + label + "</span><b>" + Math.round(value * 100) + "%</b>";
+
+      var track = document.createElement("div");
+      track.className = "slider";
+      var fill = document.createElement("i");
+      fill.style.width = value * 100 + "%";
+      var cap = document.createElement("b");
+      cap.style.left = value * 100 + "%";
+      track.appendChild(fill);
+      track.appendChild(cap);
+      track.addEventListener("click", function (e) {
+        var box = track.getBoundingClientRect();
+        onChange(Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)));
+      });
+
+      ctl.appendChild(lab);
+      ctl.appendChild(track);
+      return ctl;
+    }
+
+    function renderTune() {
+      var host = $("panel-tune");
+      host.textContent = "";
+
+      var wrap = document.createElement("div");
+      wrap.className = "tune";
+
+      var plot = document.createElement("div");
+      plot.className = "tune-plot";
+
+      for (var p = LO; p <= HI; p++) {
+        if (!inScale(p)) continue;
+        var isTonic = ((p % 12) + 12) % 12 === 5;
+        var line = document.createElement("div");
+        line.className = "scale-line" + (isTonic ? " tonic" : "");
+        line.style.top = yFor(p) + "%";
+        plot.appendChild(line);
+
+        var label = document.createElement("div");
+        label.className = "scale-label" + (isTonic ? " tonic" : "");
+        label.style.top = yFor(p) + "%";
+        label.textContent = DEGREE_NAMES[p] || "";
+        plot.appendChild(label);
+      }
+
+      var curves = tuneCurves();
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.setAttribute("style", "position:absolute;inset:0;width:100%;height:100%");
+      svg.innerHTML =
+        '<polyline points="' + curves.raw + '" fill="none" stroke="' +
+        getComputedStyle(document.documentElement).getPropertyValue("--text-mid") +
+        '" stroke-width="0.9" vector-effect="non-scaling-stroke"/>' +
+        '<polyline points="' + curves.fixed + '" fill="none" stroke="' +
+        getComputedStyle(document.documentElement).getPropertyValue("--accent") +
+        '" stroke-width="1.1" vector-effect="non-scaling-stroke"/>';
+      plot.appendChild(svg);
+
+      var controls = document.createElement("div");
+      controls.className = "tune-controls";
+
+      var key = document.createElement("div");
+      key.className = "ctl";
+      key.innerHTML =
+        '<div class="ctl-label"><span>Snap to</span><b>F MINOR</b></div>' +
+        '<div style="font-size:9px;color:var(--text-lo);letter-spacing:.06em">Follows the song key</div>';
+      controls.appendChild(key);
+
+      controls.appendChild(
+        slider("Retune speed", tune.speed, function (v) { tune.speed = v; renderTune(); })
+      );
+      controls.appendChild(
+        slider("Strength", tune.strength, function (v) { tune.strength = v; renderTune(); })
+      );
+
+      var legend = document.createElement("div");
+      legend.className = "legend";
+      legend.innerHTML =
+        '<div class="raw"><i></i>Detected</div><div class="fixed"><i></i>Corrected</div>';
+      controls.appendChild(legend);
+
+      wrap.appendChild(plot);
+      wrap.appendChild(controls);
+      host.appendChild(wrap);
+    }
+
+    // ---------------------------------------------------------------
     // Browser
     // ---------------------------------------------------------------
     function renderBrowser() {
@@ -1880,12 +2385,7 @@
         items.forEach(function (item, i) {
           var el = document.createElement("div");
           el.className = "browser-item" + (item.current ? " is-current" : "");
-          if (colored) {
-            var sw = document.createElement("span");
-            sw.className = "swatch";
-            sw.style.background = trackColor(i % 6);
-            el.appendChild(sw);
-          }
+          if (colored) el.appendChild(svgIcon(item, trackColor(i % 6)));
           el.appendChild(document.createTextNode(item.label || item));
           host.appendChild(el);
         });
@@ -1996,7 +2496,16 @@
           t.setAttribute("aria-selected", String(t === tab));
         });
         $("panel-roll").hidden = tab.dataset.tab !== "roll";
+        $("panel-tune").hidden = tab.dataset.tab !== "tune";
         $("panel-mixer").hidden = tab.dataset.tab !== "mixer";
+
+        if (tab.dataset.tab === "tune") {
+          $("editor-meta").textContent = "Vocal · take-03.wav · 4 bars · F minor";
+        } else if (tab.dataset.tab === "roll") {
+          renderRoll();
+        } else {
+          $("editor-meta").textContent = tracks.length + " channels · master −6.0 dB";
+        }
       });
     });
 
@@ -2124,7 +2633,7 @@
         ["--bg-control", "bg-control"],
         ["--text-hi", "text-hi"],
         ["--text-mid", "text-mid"],
-        ["--amber", "amber"],
+        ["--accent", "accent"],
         ["--rec", "rec"],
         ["--good", "good"]
       ].forEach(function (pair) {
@@ -2142,6 +2651,7 @@
     renderBrowser();
     renderTracks();
     renderRoll();
+    renderTune();
     renderMixer();
     $("position").textContent = formatPosition(0);
   })();

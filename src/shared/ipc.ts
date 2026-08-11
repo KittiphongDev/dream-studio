@@ -9,6 +9,12 @@ export const IPC = {
   songRevertTo: 'song:revert-to',
   /** main -> renderer, whenever the document changes for any reason. */
   songChanged: 'song:changed',
+
+  windowMinimize: 'window:minimize',
+  windowToggleMaximize: 'window:toggle-maximize',
+  windowClose: 'window:close',
+  /** main -> renderer, so the title bar can swap the restore/maximise control. */
+  windowMaximizedChanged: 'window:maximized-changed',
 } as const
 
 /** The document and its history travel together: the renderer needs both to render
@@ -28,5 +34,12 @@ export interface DreamStudioApi {
     revertTo(entryId: string): Promise<boolean>
     /** Returns an unsubscribe function. */
     onChange(listener: (snapshot: SongSnapshot) => void): () => void
+  }
+  /** The window is frameless, so its controls are the renderer's responsibility. */
+  window: {
+    minimize(): void
+    toggleMaximize(): void
+    close(): void
+    onMaximizedChange(listener: (maximized: boolean) => void): () => void
   }
 }
