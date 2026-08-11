@@ -1,0 +1,2148 @@
+<title>DreamStudio — Interface Design</title>
+
+<style>
+  /* ---------------------------------------------------------------------
+     DreamStudio design tokens
+
+     Deliberately single-theme. This is an instrument, not a document: it is
+     used in dark rooms next to other dark tools, and a light variant would be
+     a different product. The neutrals are biased toward blue rather than
+     being pure grey, so surfaces read like backlit glass instead of soot.
+     --------------------------------------------------------------------- */
+  :root {
+    --bg-deep: #0b0d10;
+    --bg-panel: #111419;
+    --bg-raised: #171b21;
+    --bg-control: #1f242b;
+    --bg-control-hi: #2a313a;
+
+    --line: rgba(150, 180, 214, 0.11);
+    --line-strong: rgba(150, 180, 214, 0.2);
+
+    --text-hi: #e4e9ef;
+    --text-mid: #93a0ae;
+    --text-lo: #5c6773;
+
+    /* The one accent. VU needle, tube glow, peak LED. */
+    --amber: #ffa31a;
+    --amber-dim: rgba(255, 163, 26, 0.16);
+
+    /* Semantic only — never used as decoration. */
+    --rec: #ff4d3d;
+    --good: #5fc98a;
+
+    /* Categorical track palette: even lightness so no track shouts, spaced
+       far enough apart in hue to stay distinct at 6px wide. */
+    --trk-0: #f2705e;
+    --trk-1: #e8c15c;
+    --trk-2: #5ec8c0;
+    --trk-3: #c58fe8;
+    --trk-4: #8fa5f0;
+    --trk-5: #8fd16a;
+
+    --mono: "Cascadia Mono", "SF Mono", "JetBrains Mono", Consolas, ui-monospace, monospace;
+    --prose: system-ui, "Segoe UI", -apple-system, sans-serif;
+
+    --row-h: 46px;
+    --unit: 4px;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: #07080a;
+    color: var(--text-hi);
+    font-family: var(--prose);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 48px 32px 96px;
+  }
+
+  /* --- Presentation header ------------------------------------------- */
+  .masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 16px;
+    padding-bottom: 20px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .masthead h1 {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  .masthead p {
+    margin: 0;
+    color: var(--text-lo);
+    font-size: 13px;
+  }
+
+  .stamp {
+    margin-left: auto;
+    padding: 3px 9px;
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* --- The application window ----------------------------------------- */
+  .frame-scroll {
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .app {
+    min-width: 1180px;
+    height: 760px;
+    display: grid;
+    grid-template-rows: 30px 54px 1fr 26px;
+    background: var(--bg-deep);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    font-family: var(--mono);
+    font-size: 11px;
+    user-select: none;
+  }
+
+  /* Title bar ---------------------------------------------------------- */
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .wordmark {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+  }
+
+  .titlebar .doc {
+    color: var(--text-lo);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .win-controls {
+    margin-left: auto;
+    display: flex;
+    gap: 18px;
+    color: var(--text-lo);
+    font-size: 11px;
+  }
+
+  /* Transport ---------------------------------------------------------- */
+  .transport {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 0 14px;
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 2px;
+  }
+
+  .tbtn {
+    width: 34px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    background: var(--bg-control);
+    border: 1px solid var(--line);
+    color: var(--text-mid);
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+  }
+
+  .tbtn:hover {
+    background: var(--bg-control-hi);
+    color: var(--text-hi);
+  }
+
+  .tbtn:focus-visible {
+    outline: 1px solid var(--amber);
+    outline-offset: 1px;
+  }
+
+  .tbtn svg {
+    width: 11px;
+    height: 11px;
+    fill: currentColor;
+  }
+
+  .tbtn.is-active {
+    background: var(--amber-dim);
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .tbtn.rec:hover {
+    color: var(--rec);
+  }
+
+  /* Readouts: the closest this design comes to a display face — big
+     tabular mono, the way a tape machine counter is set. */
+  .readout {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .readout .label {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    color: var(--text-lo);
+    text-transform: uppercase;
+  }
+
+  .readout .value {
+    font-size: 20px;
+    line-height: 1;
+    font-weight: 600;
+    color: var(--text-hi);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .readout .value.dim {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-mid);
+    padding-top: 5px;
+  }
+
+  .readout .value.playing {
+    color: var(--amber);
+  }
+
+  .divider {
+    width: 1px;
+    height: 30px;
+    background: var(--line);
+  }
+
+  .master-meter {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .meter-pair {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .meter-h {
+    width: 92px;
+    height: 4px;
+    background: var(--bg-control);
+    overflow: hidden;
+  }
+
+  .meter-h span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--good), var(--amber) 78%, var(--rec));
+    transition: width 90ms linear;
+  }
+
+  /* Body --------------------------------------------------------------- */
+  .body {
+    display: grid;
+    grid-template-columns: 196px 1fr 336px;
+    min-height: 0;
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 0 10px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--line);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-lo);
+    flex: none;
+  }
+
+  /* Browser ------------------------------------------------------------ */
+  .browser {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--line);
+    min-height: 0;
+  }
+
+  .browser-body {
+    overflow-y: auto;
+    padding: 8px 0 16px;
+  }
+
+  .group-label {
+    padding: 12px 10px 5px;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-lo);
+  }
+
+  .browser-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    color: var(--text-mid);
+    cursor: pointer;
+    border-left: 2px solid transparent;
+  }
+
+  .browser-item:hover {
+    background: var(--bg-raised);
+    color: var(--text-hi);
+  }
+
+  .browser-item.is-current {
+    border-left-color: var(--amber);
+    color: var(--text-hi);
+    background: var(--bg-raised);
+  }
+
+  .swatch {
+    width: 7px;
+    height: 7px;
+    flex: none;
+  }
+
+  /* Workspace ---------------------------------------------------------- */
+  .workspace {
+    display: grid;
+    grid-template-rows: 1fr 236px;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .arrangement {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--bg-deep);
+  }
+
+  .arr-scroll {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+    min-height: 0;
+  }
+
+  /* Ruler -------------------------------------------------------------- */
+  .ruler {
+    display: grid;
+    grid-template-columns: 148px 1fr;
+    height: 34px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+
+  .ruler-corner {
+    border-right: 1px solid var(--line);
+    display: flex;
+    align-items: flex-end;
+    padding: 0 0 4px 10px;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    color: var(--text-lo);
+    text-transform: uppercase;
+  }
+
+  .ruler-lane {
+    position: relative;
+  }
+
+  .section-band {
+    position: absolute;
+    top: 0;
+    height: 15px;
+    display: flex;
+    align-items: center;
+    padding-left: 6px;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-mid);
+    border-left: 1px solid var(--line-strong);
+    background: rgba(150, 180, 214, 0.05);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .bar-tick {
+    position: absolute;
+    bottom: 0;
+    height: 19px;
+    padding-left: 5px;
+    font-size: 9px;
+    color: var(--text-lo);
+    border-left: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Track rows --------------------------------------------------------- */
+  .track {
+    display: grid;
+    grid-template-columns: 148px 1fr;
+    height: var(--row-h);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .track.is-entering {
+    animation: slide-in 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .track-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px 0 0;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--line);
+    position: relative;
+  }
+
+  .track-color {
+    width: 3px;
+    align-self: stretch;
+    flex: none;
+  }
+
+  .track-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-left: 7px;
+    color: var(--text-hi);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+
+  .track-name em {
+    display: block;
+    font-style: normal;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--text-lo);
+    text-transform: uppercase;
+  }
+
+  .mini {
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    background: var(--bg-control);
+    border: 1px solid var(--line);
+    color: var(--text-lo);
+    font-size: 9px;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+  }
+
+  .mini:hover {
+    color: var(--text-hi);
+    background: var(--bg-control-hi);
+  }
+
+  .mini:focus-visible {
+    outline: 1px solid var(--amber);
+    outline-offset: 1px;
+  }
+
+  .mini.on-m {
+    background: rgba(255, 163, 26, 0.18);
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .mini.on-s {
+    background: rgba(95, 201, 138, 0.16);
+    border-color: var(--good);
+    color: var(--good);
+  }
+
+  .track-meter {
+    width: 3px;
+    height: 26px;
+    background: var(--bg-control);
+    position: relative;
+    flex: none;
+    overflow: hidden;
+  }
+
+  .track-meter span {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 0%;
+    background: linear-gradient(0deg, var(--good), var(--amber));
+    transition: height 90ms linear;
+  }
+
+  .lane {
+    position: relative;
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--line) 0 1px,
+      transparent 1px var(--bar-w)
+    );
+  }
+
+  .lane.is-muted {
+    opacity: 0.32;
+  }
+
+  /* Clips -------------------------------------------------------------- */
+  .clip {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    border: 1px solid var(--clip-c);
+    background: color-mix(in srgb, var(--clip-c) 16%, transparent);
+    overflow: hidden;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+    text-align: left;
+    display: block;
+  }
+
+  .clip:hover {
+    background: color-mix(in srgb, var(--clip-c) 26%, transparent);
+  }
+
+  .clip:focus-visible {
+    outline: 1px solid var(--amber);
+    outline-offset: 1px;
+  }
+
+  .clip.is-selected {
+    border-color: var(--amber);
+    box-shadow: inset 0 0 0 1px var(--amber);
+  }
+
+  .clip-title {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 13px;
+    padding: 0 4px;
+    background: color-mix(in srgb, var(--clip-c) 30%, transparent);
+    color: var(--text-hi);
+    font-size: 9px;
+    line-height: 13px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .clip-notes {
+    position: absolute;
+    inset: 14px 2px 3px;
+  }
+
+  .clip-note {
+    position: absolute;
+    height: 2px;
+    background: var(--clip-c);
+    border-radius: 1px;
+  }
+
+  /* The flash that shows the AI just touched this. */
+  .clip.is-new {
+    animation: clip-flash 900ms ease-out;
+  }
+
+  @keyframes clip-flash {
+    0% {
+      background: var(--amber);
+      border-color: var(--amber);
+    }
+    100% {
+      background: color-mix(in srgb, var(--clip-c) 16%, transparent);
+      border-color: var(--clip-c);
+    }
+  }
+
+  /* Playhead ----------------------------------------------------------- */
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--amber);
+    pointer-events: none;
+    z-index: 5;
+    box-shadow: 0 0 6px rgba(255, 163, 26, 0.55);
+  }
+
+  .playhead::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -3px;
+    border-left: 3.5px solid transparent;
+    border-right: 3.5px solid transparent;
+    border-top: 5px solid var(--amber);
+  }
+
+  /* Editor pane -------------------------------------------------------- */
+  .editor {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--line-strong);
+    min-height: 0;
+  }
+
+  .tabs {
+    display: flex;
+    height: 28px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+
+  .tab {
+    padding: 0 14px;
+    background: none;
+    border: none;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid transparent;
+    color: var(--text-lo);
+    font-family: inherit;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .tab:hover {
+    color: var(--text-mid);
+  }
+
+  .tab[aria-selected="true"] {
+    color: var(--amber);
+    border-bottom-color: var(--amber);
+    background: var(--bg-raised);
+  }
+
+  .tab-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    color: var(--text-lo);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .tabpanel {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .tabpanel[hidden] {
+    display: none;
+  }
+
+  /* Piano roll --------------------------------------------------------- */
+  .roll {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    min-height: 100%;
+  }
+
+  .keys {
+    position: relative;
+    background: var(--bg-raised);
+    border-right: 1px solid var(--line);
+  }
+
+  .key {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid rgba(0, 0, 0, 0.4);
+    font-size: 8px;
+    color: var(--text-lo);
+    padding-left: 4px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .key.black {
+    background: #0d1013;
+    color: transparent;
+  }
+
+  .key.white {
+    background: #1d222a;
+  }
+
+  .roll-grid {
+    position: relative;
+    background: var(--bg-deep);
+  }
+
+  .roll-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid rgba(150, 180, 214, 0.045);
+  }
+
+  .roll-row.black {
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  .roll-beat {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(150, 180, 214, 0.07);
+  }
+
+  .roll-beat.bar {
+    background: var(--line-strong);
+  }
+
+  .roll-note {
+    position: absolute;
+    background: var(--trk-2);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 1px;
+  }
+
+  /* Mixer -------------------------------------------------------------- */
+  .mixer {
+    display: flex;
+    gap: 1px;
+    padding: 10px 12px;
+    background: var(--bg-deep);
+    min-height: 100%;
+  }
+
+  .strip {
+    width: 76px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 6px;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+  }
+
+  .strip-name {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-hi);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    border-bottom: 2px solid var(--strip-c);
+    padding-bottom: 3px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .knob {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 34%, var(--bg-control-hi), #0e1114);
+    border: 1px solid var(--line-strong);
+    position: relative;
+  }
+
+  .knob::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 4px;
+    width: 1px;
+    height: 11px;
+    background: var(--amber);
+    transform-origin: 50% 13px;
+    transform: translateX(-50%) rotate(var(--rot, 0deg));
+  }
+
+  .fader {
+    width: 100%;
+    height: 62px;
+    background: var(--bg-control);
+    border: 1px solid var(--line);
+    position: relative;
+  }
+
+  .fader-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(0deg, rgba(255, 163, 26, 0.35), rgba(255, 163, 26, 0.08));
+  }
+
+  .fader-cap {
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    height: 5px;
+    background: var(--bg-control-hi);
+    border: 1px solid var(--line-strong);
+  }
+
+  .strip-db {
+    font-size: 10px;
+    color: var(--text-mid);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Assistant ---------------------------------------------------------- */
+  .assistant {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--line);
+    min-height: 0;
+  }
+
+  .chip {
+    margin-left: auto;
+    padding: 1px 6px;
+    border: 1px solid var(--line-strong);
+    color: var(--text-mid);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+
+  .thread {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+  }
+
+  /* The conversation is the only proportional type in the application. */
+  .msg {
+    font-family: var(--prose);
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .msg .who {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-lo);
+    margin-bottom: 5px;
+  }
+
+  .msg.user .bubble {
+    background: var(--bg-control);
+    border-left: 2px solid var(--text-lo);
+    padding: 8px 10px;
+    color: var(--text-hi);
+  }
+
+  .msg.ai .bubble {
+    color: var(--text-mid);
+  }
+
+  /* Actions hang off the message that caused them, rather than sitting in a
+     separate log. Cause and effect stay in one place, and every one of them
+     can be taken back. */
+  .actions {
+    margin-top: 10px;
+    border-left: 2px solid var(--amber);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    background: var(--bg-raised);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-mid);
+    letter-spacing: 0.02em;
+    animation: action-in 260ms ease-out;
+  }
+
+  @keyframes action-in {
+    from {
+      opacity: 0;
+      transform: translateX(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .action:last-child {
+    border-bottom: none;
+  }
+
+  .action .dot {
+    width: 4px;
+    height: 4px;
+    background: var(--amber);
+    flex: none;
+  }
+
+  .action .what {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .action .what b {
+    color: var(--text-hi);
+    font-weight: 600;
+  }
+
+  .revert {
+    flex: none;
+    padding: 2px 6px;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--text-lo);
+    font-family: inherit;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  .action:hover .revert,
+  .revert:focus-visible {
+    opacity: 1;
+  }
+
+  .revert:hover {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .thinking {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-lo);
+  }
+
+  .thinking i {
+    width: 5px;
+    height: 5px;
+    background: var(--amber);
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .composer {
+    flex: none;
+    border-top: 1px solid var(--line);
+    padding: 10px;
+    background: var(--bg-raised);
+  }
+
+  .composer-field {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    background: var(--bg-deep);
+    border: 1px solid var(--line-strong);
+    padding: 8px 9px;
+  }
+
+  .composer-field:focus-within {
+    border-color: var(--amber);
+  }
+
+  .composer textarea {
+    flex: 1;
+    min-width: 0;
+    resize: none;
+    background: none;
+    border: none;
+    color: var(--text-hi);
+    font-family: var(--prose);
+    font-size: 13px;
+    line-height: 1.5;
+    height: 42px;
+  }
+
+  .composer textarea:focus {
+    outline: none;
+  }
+
+  .composer textarea::placeholder {
+    color: var(--text-lo);
+  }
+
+  .send {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    background: var(--amber);
+    border: none;
+    color: #16120a;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+  }
+
+  .send:disabled {
+    background: var(--bg-control);
+    color: var(--text-lo);
+    cursor: default;
+  }
+
+  .send:focus-visible {
+    outline: 1px solid var(--text-hi);
+    outline-offset: 2px;
+  }
+
+  /* Status bar --------------------------------------------------------- */
+  .statusbar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 12px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--line);
+    color: var(--text-lo);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .statusbar .led {
+    width: 5px;
+    height: 5px;
+    background: var(--good);
+    display: inline-block;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .statusbar .right {
+    margin-left: auto;
+    display: flex;
+    gap: 18px;
+  }
+
+  /* --- Rationale below the mockup -------------------------------------- */
+  .notes {
+    margin-top: 56px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 32px;
+  }
+
+  .note h2 {
+    margin: 0 0 10px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .note p {
+    margin: 0 0 12px;
+    color: var(--text-mid);
+    font-size: 13.5px;
+    max-width: 62ch;
+  }
+
+  .note strong {
+    color: var(--text-hi);
+    font-weight: 600;
+  }
+
+  .tokens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .token {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px 4px 4px;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    color: var(--text-mid);
+  }
+
+  .token i {
+    width: 14px;
+    height: 14px;
+    display: block;
+    border: 1px solid var(--line-strong);
+  }
+
+  .specimen {
+    border: 1px solid var(--line);
+    padding: 14px;
+    background: var(--bg-panel);
+  }
+
+  .specimen .row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .specimen .row:last-child {
+    border-bottom: none;
+  }
+
+  .specimen .tag {
+    width: 78px;
+    flex: none;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-lo);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+
+<div class="page">
+  <header class="masthead">
+    <h1>DreamStudio</h1>
+    <p>Interface design — M1 approval</p>
+    <span class="stamp">Mockup</span>
+  </header>
+
+  <div class="frame-scroll">
+    <div class="app">
+      <!-- Title bar -->
+      <div class="titlebar">
+        <span class="wordmark">DreamStudio</span>
+        <span class="doc">late-transmission.dsong</span>
+        <span class="win-controls"><span>—</span><span>▢</span><span>✕</span></span>
+      </div>
+
+      <!-- Transport -->
+      <div class="transport">
+        <div class="btn-group">
+          <button class="tbtn" id="btn-play" title="Play / stop (space)">
+            <svg id="play-icon" viewBox="0 0 12 12"><path d="M2 1l8 5-8 5z" /></svg>
+          </button>
+          <button class="tbtn" title="Stop">
+            <svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" /></svg>
+          </button>
+          <button class="tbtn rec" title="Record">
+            <svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" /></svg>
+          </button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="readout">
+          <span class="label">Position</span>
+          <span class="value" id="position">001 : 1 : 000</span>
+        </div>
+
+        <div class="readout">
+          <span class="label">Tempo</span>
+          <span class="value" id="tempo">88.00</span>
+        </div>
+
+        <div class="readout">
+          <span class="label">Signature</span>
+          <span class="value dim">4 / 4</span>
+        </div>
+
+        <div class="readout">
+          <span class="label">Key</span>
+          <span class="value dim">F minor</span>
+        </div>
+
+        <div class="master-meter">
+          <span class="label" style="font-size: 9px; letter-spacing: 0.16em; color: var(--text-lo)">MASTER</span>
+          <div class="meter-pair">
+            <div class="meter-h"><span id="meter-l"></span></div>
+            <div class="meter-h"><span id="meter-r"></span></div>
+          </div>
+          <span class="strip-db" id="master-db">-6.0</span>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="body">
+        <!-- Browser -->
+        <aside class="browser">
+          <div class="panel-head">Browser</div>
+          <div class="browser-body" id="browser-body"></div>
+        </aside>
+
+        <!-- Workspace -->
+        <div class="workspace">
+          <section class="arrangement">
+            <div class="ruler">
+              <div class="ruler-corner">Arrangement</div>
+              <div class="ruler-lane" id="ruler-lane"></div>
+            </div>
+            <div class="arr-scroll" id="arr-scroll">
+              <div id="tracks"></div>
+            </div>
+          </section>
+
+          <section class="editor">
+            <div class="tabs" role="tablist">
+              <button class="tab" role="tab" aria-selected="true" data-tab="roll">Piano roll</button>
+              <button class="tab" role="tab" aria-selected="false" data-tab="mixer">Mixer</button>
+              <span class="tab-meta" id="editor-meta"></span>
+            </div>
+            <div class="tabpanel" id="panel-roll" role="tabpanel"></div>
+            <div class="tabpanel" id="panel-mixer" role="tabpanel" hidden></div>
+          </section>
+        </div>
+
+        <!-- Assistant -->
+        <aside class="assistant">
+          <div class="panel-head">
+            Assistant
+            <span class="chip" id="conn-chip">MCP · Claude Desktop</span>
+          </div>
+
+          <div class="thread" id="thread">
+            <div class="msg ai">
+              <div class="who">DreamStudio</div>
+              <div class="bubble">
+                Eight bars in F minor at 88. Drums, bass and Rhodes run throughout; the
+                pad enters at the Groove section. Tell me what to change.
+              </div>
+            </div>
+          </div>
+
+          <div class="composer">
+            <div class="composer-field">
+              <textarea id="prompt" spellcheck="false">add a string pad that comes in at the second half and let it swell</textarea>
+              <button class="send" id="send" title="Send">↑</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Status bar -->
+      <div class="statusbar">
+        <span><i class="led"></i>MCP connected</span>
+        <span>44.1 kHz · 128 samples · 2.9 ms</span>
+        <span class="right">
+          <span id="status-tracks">4 tracks</span>
+          <span id="status-notes">148 notes</span>
+          <span>CPU 4%</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rationale ------------------------------------------------------- -->
+  <div class="notes">
+    <section class="note">
+      <h2>Palette</h2>
+      <div class="tokens" id="token-list"></div>
+      <p>
+        The neutrals are biased toward blue rather than being pure grey, so surfaces
+        read as backlit glass instead of soot. <strong>Amber is the only accent</strong> —
+        playhead, focus, active state, meters — taken from the VU needles and peak
+        LEDs of the hardware this tool descends from. Red means record and clipping,
+        green means signal; neither is ever used decoratively.
+      </p>
+      <p>
+        Track colors are a separate categorical scale at even lightness, so eight
+        tracks stay distinguishable at six pixels wide without any one of them
+        dominating the arrangement.
+      </p>
+    </section>
+
+    <section class="note">
+      <h2>Type</h2>
+      <div class="specimen">
+        <div class="row">
+          <span class="tag">Readout</span>
+          <span style="font-family: var(--mono); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums">003 : 2 : 240</span>
+        </div>
+        <div class="row">
+          <span class="tag">Chrome</span>
+          <span style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em">Rhodes · chords · −12 dB</span>
+        </div>
+        <div class="row">
+          <span class="tag">Label</span>
+          <span style="font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-lo)">Arrangement</span>
+        </div>
+        <div class="row">
+          <span class="tag">Conversation</span>
+          <span style="font-family: var(--prose); font-size: 13.5px; color: var(--text-mid)">Make the chorus bass syncopated.</span>
+        </div>
+      </div>
+      <p style="margin-top: 14px">
+        <strong>The machine speaks in mono; the conversation does not.</strong> Every
+        piece of chrome is monospaced, uppercase and letter-spaced the way hardware
+        panels are silkscreened. The assistant thread is the only proportional type in
+        the application, which is what makes it read as a person rather than a control.
+      </p>
+    </section>
+
+    <section class="note">
+      <h2>The assistant is docked</h2>
+      <p>
+        It sits in the frame permanently, at the width of a real panel — not a floating
+        bubble, not a modal. Prompting is the primary way this instrument is played, so
+        it holds the same rank as the arrangement.
+      </p>
+      <p>
+        Press <strong>play</strong> to run the transport, click any clip to load it into
+        the piano roll, and send the prompt to watch the assistant work.
+      </p>
+    </section>
+
+    <section class="note">
+      <h2>Every AI action is reversible</h2>
+      <p>
+        Actions hang off the message that caused them rather than accumulating in a
+        separate log, so cause and effect stay in one place. Each one names exactly what
+        changed and carries its own <strong>revert</strong>, and edited clips flash amber
+        as they land so you can see what moved.
+      </p>
+      <p>
+        Trust in software that rewrites your work is built entirely on seeing what it did
+        and being able to take it back. This is the single most important decision in the
+        interface.
+      </p>
+    </section>
+  </div>
+</div>
+
+<script>
+  (function () {
+    "use strict";
+
+    // ---------------------------------------------------------------
+    // The real demo song from src/shared/song/demo.ts, so the mockup is a
+    // spec rather than an impression.
+    // ---------------------------------------------------------------
+    var PPQ = 480;
+    var BAR = PPQ * 4;
+    var BEAT = PPQ;
+    var EIGHTH = PPQ / 2;
+    var TOTAL_BARS = 8;
+    var TEMPO = 88;
+
+    var PITCH_CLASS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+    function midi(name) {
+      var m = /^([A-G])([#b]*)(-?\d+)$/.exec(name);
+      var semis = PITCH_CLASS[m[1]];
+      for (var i = 0; i < m[2].length; i++) semis += m[2][i] === "#" ? 1 : -1;
+      return (parseInt(m[3], 10) + 1) * 12 + semis;
+    }
+
+    function n(start, pitch, duration, velocity) {
+      return {
+        start: start,
+        pitch: typeof pitch === "number" ? pitch : midi(pitch),
+        duration: duration,
+        velocity: velocity === undefined ? 0.8 : velocity
+      };
+    }
+
+    var KICK = 36, SNARE = 38, HAT = 42;
+
+    function drumNotes() {
+      var out = [];
+      for (var t = 0; t < BAR * 2; t += EIGHTH) {
+        out.push(n(t, HAT, 60, t % BEAT === 0 ? 0.5 : 0.32));
+      }
+      out.push(n(0, KICK, 240, 0.95), n(BEAT * 1.5, KICK, 240, 0.7));
+      out.push(n(BEAT, SNARE, 240, 0.85), n(BEAT * 3, SNARE, 240, 0.85));
+      out.push(n(BAR, KICK, 240, 0.95), n(BAR + BEAT * 2.75, KICK, 240, 0.65));
+      out.push(n(BAR + BEAT, SNARE, 240, 0.85), n(BAR + BEAT * 3, SNARE, 240, 0.88));
+      return out.sort(function (a, b) { return a.start - b.start; });
+    }
+
+    function bassNotes() {
+      var out = [];
+      ["F1", "Db1", "Ab1", "Eb1"].forEach(function (root, bar) {
+        out.push(n(bar * BAR, root, BEAT * 2, 0.9));
+        out.push(n(bar * BAR + BEAT * 2.5, root, EIGHTH, 0.7));
+      });
+      return out;
+    }
+
+    function chordNotes() {
+      var voicings = [
+        ["F3", "Ab3", "C4", "Eb4"],
+        ["Db3", "F3", "Ab3", "C4"],
+        ["Ab3", "C4", "Eb4", "G4"],
+        ["Eb3", "G3", "Bb3", "Db4"]
+      ];
+      var out = [];
+      voicings.forEach(function (voicing, bar) {
+        voicing.forEach(function (p) {
+          out.push(n(bar * BAR + EIGHTH, p, BAR - EIGHTH * 2, 0.55));
+        });
+      });
+      return out;
+    }
+
+    function padNotes() {
+      return ["F4", "Db4", "Ab4", "Eb4"].map(function (p, bar) {
+        return n(bar * BAR, p, BAR, 0.4);
+      });
+    }
+
+    function stringNotes() {
+      // What the assistant writes when the scripted prompt is sent.
+      var out = [];
+      [["F4", "C5"], ["Db4", "Ab4"], ["Ab4", "Eb5"], ["Eb4", "Bb4"]].forEach(function (pair, bar) {
+        pair.forEach(function (p) { out.push(n(bar * BAR, p, BAR, 0.35)); });
+      });
+      return out;
+    }
+
+    var patterns = {
+      drums: { name: "Boom bap", bars: 2, notes: drumNotes() },
+      bass: { name: "Root walk", bars: 4, notes: bassNotes() },
+      chords: { name: "Fm7 turnaround", bars: 4, notes: chordNotes() },
+      pad: { name: "Pad swell", bars: 4, notes: padNotes() },
+      strings: { name: "String swell", bars: 4, notes: stringNotes() }
+    };
+
+    var tracks = [
+      { id: "drums", name: "Drums", role: "drums", preset: "drum-kit", db: -8, color: 0,
+        clips: [0, 2, 4, 6].map(function (b) { return { bar: b, bars: 2, pat: "drums" }; }) },
+      { id: "bass", name: "Bass", role: "bass", preset: "analog-bass", db: -6, color: 1,
+        clips: [{ bar: 0, bars: 4, pat: "bass" }, { bar: 4, bars: 4, pat: "bass" }] },
+      { id: "chords", name: "Rhodes", role: "chords", preset: "rhodes", db: -12, color: 2,
+        clips: [{ bar: 0, bars: 4, pat: "chords" }, { bar: 4, bars: 4, pat: "chords" }] },
+      { id: "pad", name: "Pad", role: "pad", preset: "warm-pad", db: -18, color: 3,
+        clips: [{ bar: 4, bars: 4, pat: "pad" }] }
+    ];
+
+    var sections = [
+      { name: "Intro", bar: 0, bars: 4 },
+      { name: "Groove", bar: 4, bars: 4 }
+    ];
+
+    var state = { playing: false, tick: 0, selected: "chords:0", raf: 0, last: 0 };
+
+    var $ = function (id) { return document.getElementById(id); };
+    var trackColor = function (i) { return "var(--trk-" + i + ")"; };
+
+    function pct(bars) { return (bars / TOTAL_BARS) * 100 + "%"; }
+
+    // ---------------------------------------------------------------
+    // Ruler
+    // ---------------------------------------------------------------
+    function renderRuler() {
+      var lane = $("ruler-lane");
+      lane.textContent = "";
+      sections.forEach(function (s) {
+        var el = document.createElement("div");
+        el.className = "section-band";
+        el.style.left = pct(s.bar);
+        el.style.width = pct(s.bars);
+        el.textContent = s.name;
+        lane.appendChild(el);
+      });
+      for (var b = 0; b < TOTAL_BARS; b++) {
+        var t = document.createElement("div");
+        t.className = "bar-tick";
+        t.style.left = pct(b);
+        t.textContent = b + 1;
+        lane.appendChild(t);
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // Arrangement
+    // ---------------------------------------------------------------
+    function clipMiniNotes(pat, bars) {
+      var notes = patterns[pat].notes;
+      var span = bars * BAR;
+      var lo = Infinity, hi = -Infinity;
+      notes.forEach(function (nt) {
+        if (nt.pitch < lo) lo = nt.pitch;
+        if (nt.pitch > hi) hi = nt.pitch;
+      });
+      var range = Math.max(1, hi - lo);
+      var frag = document.createDocumentFragment();
+      notes.forEach(function (nt) {
+        var el = document.createElement("div");
+        el.className = "clip-note";
+        el.style.left = (nt.start / span) * 100 + "%";
+        el.style.width = Math.max(1.2, (nt.duration / span) * 100) + "%";
+        el.style.bottom = ((nt.pitch - lo) / range) * 82 + "%";
+        el.style.opacity = String(0.45 + nt.velocity * 0.55);
+        frag.appendChild(el);
+      });
+      return frag;
+    }
+
+    function renderTracks(entering) {
+      var host = $("tracks");
+      host.textContent = "";
+
+      tracks.forEach(function (trk) {
+        var row = document.createElement("div");
+        row.className = "track" + (entering === trk.id ? " is-entering" : "");
+
+        var head = document.createElement("div");
+        head.className = "track-head";
+
+        var color = document.createElement("div");
+        color.className = "track-color";
+        color.style.background = trackColor(trk.color);
+
+        var name = document.createElement("div");
+        name.className = "track-name";
+        name.innerHTML = "";
+        name.appendChild(document.createTextNode(trk.name));
+        var em = document.createElement("em");
+        em.textContent = trk.preset;
+        name.appendChild(em);
+
+        var m = document.createElement("button");
+        m.className = "mini" + (trk.mute ? " on-m" : "");
+        m.textContent = "M";
+        m.title = "Mute " + trk.name;
+        m.addEventListener("click", function () {
+          trk.mute = !trk.mute;
+          if (trk.mute) trk.solo = false;
+          renderTracks();
+          renderMixer();
+        });
+
+        var s = document.createElement("button");
+        s.className = "mini" + (trk.solo ? " on-s" : "");
+        s.textContent = "S";
+        s.title = "Solo " + trk.name;
+        s.addEventListener("click", function () {
+          trk.solo = !trk.solo;
+          if (trk.solo) trk.mute = false;
+          renderTracks();
+          renderMixer();
+        });
+
+        var meter = document.createElement("div");
+        meter.className = "track-meter";
+        var fill = document.createElement("span");
+        fill.dataset.meter = trk.id;
+        meter.appendChild(fill);
+
+        head.appendChild(color);
+        head.appendChild(name);
+        head.appendChild(m);
+        head.appendChild(s);
+        head.appendChild(meter);
+
+        var lane = document.createElement("div");
+        lane.className = "lane" + (trk.mute ? " is-muted" : "");
+        lane.style.setProperty("--bar-w", 100 / TOTAL_BARS + "%");
+
+        trk.clips.forEach(function (clip, i) {
+          var key = trk.id + ":" + i;
+          var el = document.createElement("button");
+          el.className = "clip" + (state.selected === key ? " is-selected" : "") + (clip.fresh ? " is-new" : "");
+          el.style.setProperty("--clip-c", trackColor(trk.color));
+          el.style.left = pct(clip.bar);
+          el.style.width = pct(clip.bars);
+
+          var title = document.createElement("div");
+          title.className = "clip-title";
+          title.textContent = patterns[clip.pat].name;
+
+          var notes = document.createElement("div");
+          notes.className = "clip-notes";
+          notes.appendChild(clipMiniNotes(clip.pat, clip.bars));
+
+          el.appendChild(title);
+          el.appendChild(notes);
+          el.addEventListener("click", function () {
+            state.selected = key;
+            renderTracks();
+            renderRoll();
+          });
+          lane.appendChild(el);
+          clip.fresh = false;
+        });
+
+        row.appendChild(head);
+        row.appendChild(lane);
+        host.appendChild(row);
+      });
+
+      var ph = document.createElement("div");
+      ph.className = "playhead";
+      ph.id = "playhead";
+      ph.style.left = "calc(148px + " + (state.tick / (TOTAL_BARS * BAR)) * 100 + "% * (100% - 148px) / 100%)";
+      host.appendChild(ph);
+      positionPlayhead();
+
+      $("status-tracks").textContent = tracks.length + " tracks";
+      var total = 0;
+      tracks.forEach(function (t) {
+        t.clips.forEach(function (c) { total += patterns[c.pat].notes.length; });
+      });
+      $("status-notes").textContent = total + " notes";
+    }
+
+    function positionPlayhead() {
+      var ph = $("playhead");
+      if (!ph) return;
+      var frac = state.tick / (TOTAL_BARS * BAR);
+      // The lane starts after the 148px track header column.
+      ph.style.left = "calc(148px + (100% - 148px) * " + frac.toFixed(6) + ")";
+    }
+
+    // ---------------------------------------------------------------
+    // Piano roll
+    // ---------------------------------------------------------------
+    var BLACK_KEYS = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
+
+    function selectedClip() {
+      var parts = state.selected.split(":");
+      var trk = tracks.filter(function (t) { return t.id === parts[0]; })[0];
+      if (!trk) return null;
+      var clip = trk.clips[parseInt(parts[1], 10)];
+      if (!clip) return null;
+      return { track: trk, clip: clip };
+    }
+
+    function renderRoll() {
+      var host = $("panel-roll");
+      host.textContent = "";
+      var sel = selectedClip();
+      if (!sel) return;
+
+      var pat = patterns[sel.clip.pat];
+      var span = sel.clip.bars * BAR;
+      var lo = Infinity, hi = -Infinity;
+      pat.notes.forEach(function (nt) {
+        if (nt.pitch < lo) lo = nt.pitch;
+        if (nt.pitch > hi) hi = nt.pitch;
+      });
+      lo -= 2;
+      hi += 2;
+      var count = hi - lo + 1;
+      var rowH = Math.max(7, Math.min(13, 200 / count));
+      var height = count * rowH;
+
+      var roll = document.createElement("div");
+      roll.className = "roll";
+
+      var keys = document.createElement("div");
+      keys.className = "keys";
+      keys.style.height = height + "px";
+
+      var grid = document.createElement("div");
+      grid.className = "roll-grid";
+      grid.style.height = height + "px";
+
+      for (var p = hi; p >= lo; p--) {
+        var idx = hi - p;
+        var isBlack = BLACK_KEYS[((p % 12) + 12) % 12];
+
+        var k = document.createElement("div");
+        k.className = "key " + (isBlack ? "black" : "white");
+        k.style.top = idx * rowH + "px";
+        k.style.height = rowH + "px";
+        if (!isBlack && p % 12 === 0) k.textContent = "C" + (Math.floor(p / 12) - 1);
+        keys.appendChild(k);
+
+        var r = document.createElement("div");
+        r.className = "roll-row" + (isBlack ? " black" : "");
+        r.style.top = idx * rowH + "px";
+        r.style.height = rowH + "px";
+        grid.appendChild(r);
+      }
+
+      for (var b = 0; b <= sel.clip.bars * 4; b++) {
+        var line = document.createElement("div");
+        line.className = "roll-beat" + (b % 4 === 0 ? " bar" : "");
+        line.style.left = (b / (sel.clip.bars * 4)) * 100 + "%";
+        grid.appendChild(line);
+      }
+
+      pat.notes.forEach(function (nt) {
+        var el = document.createElement("div");
+        el.className = "roll-note";
+        el.style.left = (nt.start / span) * 100 + "%";
+        el.style.width = Math.max(0.6, (nt.duration / span) * 100) + "%";
+        el.style.top = (hi - nt.pitch) * rowH + 1 + "px";
+        el.style.height = Math.max(3, rowH - 2) + "px";
+        el.style.background = trackColor(sel.track.color);
+        el.style.opacity = String(0.5 + nt.velocity * 0.5);
+        grid.appendChild(el);
+      });
+
+      roll.appendChild(keys);
+      roll.appendChild(grid);
+      host.appendChild(roll);
+
+      $("editor-meta").textContent =
+        sel.track.name + " · " + pat.name + " · " + pat.notes.length + " notes · bar " + (sel.clip.bar + 1);
+    }
+
+    // ---------------------------------------------------------------
+    // Mixer
+    // ---------------------------------------------------------------
+    function renderMixer() {
+      var host = $("panel-mixer");
+      host.textContent = "";
+      var mixer = document.createElement("div");
+      mixer.className = "mixer";
+
+      tracks.concat([{ id: "master", name: "Master", db: -6, color: null }]).forEach(function (trk) {
+        var strip = document.createElement("div");
+        strip.className = "strip";
+        strip.style.setProperty("--strip-c", trk.color === null ? "var(--amber)" : trackColor(trk.color));
+
+        var name = document.createElement("div");
+        name.className = "strip-name";
+        name.textContent = trk.name;
+
+        var knob = document.createElement("div");
+        knob.className = "knob";
+        knob.style.setProperty("--rot", (trk.id === "master" ? 0 : (trk.pan || 0) * 140) + "deg");
+        knob.title = "Pan";
+
+        var fader = document.createElement("div");
+        fader.className = "fader";
+        var level = Math.max(0, Math.min(1, (trk.db + 60) / 66));
+        var fill = document.createElement("div");
+        fill.className = "fader-fill";
+        fill.style.height = level * 100 + "%";
+        var cap = document.createElement("div");
+        cap.className = "fader-cap";
+        cap.style.bottom = "calc(" + level * 100 + "% - 2px)";
+        fader.appendChild(fill);
+        fader.appendChild(cap);
+
+        var db = document.createElement("div");
+        db.className = "strip-db";
+        db.textContent = trk.db.toFixed(1);
+
+        strip.appendChild(name);
+        strip.appendChild(knob);
+        strip.appendChild(fader);
+        strip.appendChild(db);
+
+        if (trk.id !== "master") {
+          var btns = document.createElement("div");
+          btns.style.display = "flex";
+          btns.style.gap = "3px";
+          var mm = document.createElement("button");
+          mm.className = "mini" + (trk.mute ? " on-m" : "");
+          mm.textContent = "M";
+          var ss = document.createElement("button");
+          ss.className = "mini" + (trk.solo ? " on-s" : "");
+          ss.textContent = "S";
+          btns.appendChild(mm);
+          btns.appendChild(ss);
+          strip.appendChild(btns);
+        }
+
+        mixer.appendChild(strip);
+      });
+
+      host.appendChild(mixer);
+    }
+
+    // ---------------------------------------------------------------
+    // Browser
+    // ---------------------------------------------------------------
+    function renderBrowser() {
+      var host = $("browser-body");
+      host.textContent = "";
+
+      function group(label, items, colored) {
+        var g = document.createElement("div");
+        g.className = "group-label";
+        g.textContent = label;
+        host.appendChild(g);
+        items.forEach(function (item, i) {
+          var el = document.createElement("div");
+          el.className = "browser-item" + (item.current ? " is-current" : "");
+          if (colored) {
+            var sw = document.createElement("span");
+            sw.className = "swatch";
+            sw.style.background = trackColor(i % 6);
+            el.appendChild(sw);
+          }
+          el.appendChild(document.createTextNode(item.label || item));
+          host.appendChild(el);
+        });
+      }
+
+      group("Instruments", [
+        "drum-kit", "analog-bass", "rhodes", "warm-pad", "pluck-lead", "noise-sweep"
+      ], true);
+      group("Patterns", [
+        { label: "Boom bap · 2 bars" },
+        { label: "Root walk · 4 bars" },
+        { label: "Fm7 turnaround · 4 bars", current: true },
+        { label: "Pad swell · 4 bars" }
+      ], false);
+      group("Effects", ["Reverb", "Delay", "Chorus", "Filter", "Compressor"], false);
+    }
+
+    // ---------------------------------------------------------------
+    // Transport
+    // ---------------------------------------------------------------
+    function formatPosition(tick) {
+      var bar = Math.floor(tick / BAR) + 1;
+      var within = tick - (bar - 1) * BAR;
+      var beat = Math.floor(within / BEAT) + 1;
+      var rest = Math.floor(within - (beat - 1) * BEAT);
+      return (
+        String(bar).padStart(3, "0") + " : " + beat + " : " + String(rest).padStart(3, "0")
+      );
+    }
+
+    var PLAY_PATH = "M2 1l8 5-8 5z";
+    var PAUSE_PATH = "M2 1h3v10H2zM7 1h3v10H7z";
+
+    function setPlaying(on) {
+      state.playing = on;
+      $("btn-play").classList.toggle("is-active", on);
+      $("play-icon").firstElementChild.setAttribute("d", on ? PAUSE_PATH : PLAY_PATH);
+      $("position").classList.toggle("playing", on);
+
+      if (on) {
+        state.last = performance.now();
+        state.raf = requestAnimationFrame(tick);
+      } else {
+        cancelAnimationFrame(state.raf);
+        clearMeters();
+      }
+    }
+
+    function clearMeters() {
+      $("meter-l").style.width = "0%";
+      $("meter-r").style.width = "0%";
+      Array.prototype.forEach.call(document.querySelectorAll("[data-meter]"), function (el) {
+        el.style.height = "0%";
+      });
+    }
+
+    function activeAt(trk, tickPos) {
+      if (trk.mute) return false;
+      var soloed = tracks.some(function (t) { return t.solo; });
+      if (soloed && !trk.solo) return false;
+      return trk.clips.some(function (c) {
+        return tickPos >= c.bar * BAR && tickPos < (c.bar + c.bars) * BAR;
+      });
+    }
+
+    function tick(now) {
+      var dt = (now - state.last) / 1000;
+      state.last = now;
+      state.tick = (state.tick + dt * (TEMPO / 60) * PPQ) % (TOTAL_BARS * BAR);
+
+      $("position").textContent = formatPosition(state.tick);
+      positionPlayhead();
+
+      // Meters are illustrative here; the real engine drives them from the
+      // audio graph. The point is that the frame shows level, not that the
+      // numbers are true.
+      var sum = 0;
+      tracks.forEach(function (trk) {
+        var el = document.querySelector('[data-meter="' + trk.id + '"]');
+        if (!el) return;
+        var live = activeAt(trk, state.tick);
+        var level = live ? 30 + Math.random() * 55 : 0;
+        el.style.height = level + "%";
+        sum += level;
+      });
+      var master = Math.min(96, sum / tracks.length + Math.random() * 8);
+      $("meter-l").style.width = master + "%";
+      $("meter-r").style.width = Math.max(0, master - Math.random() * 9) + "%";
+
+      state.raf = requestAnimationFrame(tick);
+    }
+
+    $("btn-play").addEventListener("click", function () { setPlaying(!state.playing); });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.code === "Space" && e.target.tagName !== "TEXTAREA") {
+        e.preventDefault();
+        setPlaying(!state.playing);
+      }
+    });
+
+    // ---------------------------------------------------------------
+    // Tabs
+    // ---------------------------------------------------------------
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (tab) {
+      tab.addEventListener("click", function () {
+        Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+          t.setAttribute("aria-selected", String(t === tab));
+        });
+        $("panel-roll").hidden = tab.dataset.tab !== "roll";
+        $("panel-mixer").hidden = tab.dataset.tab !== "mixer";
+      });
+    });
+
+    // ---------------------------------------------------------------
+    // The assistant exchange
+    // ---------------------------------------------------------------
+    function addMessage(who, label, text) {
+      var msg = document.createElement("div");
+      msg.className = "msg " + who;
+      var w = document.createElement("div");
+      w.className = "who";
+      w.textContent = label;
+      var b = document.createElement("div");
+      b.className = "bubble";
+      b.textContent = text;
+      msg.appendChild(w);
+      msg.appendChild(b);
+      $("thread").appendChild(msg);
+      $("thread").scrollTop = $("thread").scrollHeight;
+      return msg;
+    }
+
+    function addAction(host, html, apply) {
+      var row = document.createElement("div");
+      row.className = "action";
+
+      var dot = document.createElement("span");
+      dot.className = "dot";
+
+      var what = document.createElement("span");
+      what.className = "what";
+      what.innerHTML = html;
+
+      var revert = document.createElement("button");
+      revert.className = "revert";
+      revert.textContent = "Revert";
+      revert.title = "Rewind to before this change";
+      revert.addEventListener("click", function () {
+        row.style.opacity = "0.4";
+        row.style.textDecoration = "line-through";
+        revert.disabled = true;
+        undoAll();
+      });
+
+      row.appendChild(dot);
+      row.appendChild(what);
+      row.appendChild(revert);
+      host.appendChild(row);
+      $("thread").scrollTop = $("thread").scrollHeight;
+      if (apply) apply();
+    }
+
+    function undoAll() {
+      tracks = tracks.filter(function (t) { return t.id !== "strings"; });
+      if (state.selected.indexOf("strings") === 0) state.selected = "chords:0";
+      renderTracks();
+      renderMixer();
+      renderRoll();
+    }
+
+    var sent = false;
+
+    $("send").addEventListener("click", function () {
+      if (sent) return;
+      sent = true;
+      $("send").disabled = true;
+
+      var text = $("prompt").value.trim();
+      $("prompt").value = "";
+      addMessage("user", "You", text);
+
+      var thinking = document.createElement("div");
+      thinking.className = "thinking";
+      thinking.innerHTML = "<i></i>Composing";
+      $("thread").appendChild(thinking);
+      $("thread").scrollTop = $("thread").scrollHeight;
+
+      setTimeout(function () {
+        thinking.remove();
+
+        var reply = addMessage(
+          "ai",
+          "DreamStudio",
+          "Added a string pad in the Groove section, doubling the progression a fifth above the Rhodes and swelling across each bar."
+        );
+
+        var actions = document.createElement("div");
+        actions.className = "actions";
+        reply.appendChild(actions);
+
+        setTimeout(function () {
+          addAction(actions, "Added track <b>Strings</b>", function () {
+            tracks.push({
+              id: "strings", name: "Strings", role: "pad", preset: "warm-pad",
+              db: -16, color: 4, clips: []
+            });
+            renderTracks("strings");
+            renderMixer();
+          });
+        }, 220);
+
+        setTimeout(function () {
+          addAction(actions, "Wrote pattern <b>String swell</b> · 4 bars");
+        }, 760);
+
+        setTimeout(function () {
+          addAction(actions, "Placed 1 clip at <b>bar 5</b>", function () {
+            tracks[tracks.length - 1].clips.push({ bar: 4, bars: 4, pat: "strings", fresh: true });
+            renderTracks();
+            renderMixer();
+          });
+        }, 1180);
+      }, 1250);
+    });
+
+    // ---------------------------------------------------------------
+    // Palette swatches in the rationale
+    // ---------------------------------------------------------------
+    (function renderTokens() {
+      var host = $("token-list");
+      [
+        ["--bg-deep", "bg-deep"],
+        ["--bg-panel", "bg-panel"],
+        ["--bg-raised", "bg-raised"],
+        ["--bg-control", "bg-control"],
+        ["--text-hi", "text-hi"],
+        ["--text-mid", "text-mid"],
+        ["--amber", "amber"],
+        ["--rec", "rec"],
+        ["--good", "good"]
+      ].forEach(function (pair) {
+        var el = document.createElement("span");
+        el.className = "token";
+        var i = document.createElement("i");
+        i.style.background = "var(" + pair[0] + ")";
+        el.appendChild(i);
+        el.appendChild(document.createTextNode(pair[1]));
+        host.appendChild(el);
+      });
+    })();
+
+    renderRuler();
+    renderBrowser();
+    renderTracks();
+    renderRoll();
+    renderMixer();
+    $("position").textContent = formatPosition(0);
+  })();
+</script>

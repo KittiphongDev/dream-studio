@@ -1,0 +1,19 @@
+/* Placeholder styling only.
+ *
+ * The real design system arrives at M1, after the mockup is approved. Everything here
+ * exists to make the M0 boot check legible and is expected to be deleted. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0a0b0d;
+  color: #e8eaed;
+  font: 13px/1.5 system-ui, sans-serif;
+}
+
+#root {
+  padding: 24px;
+}
