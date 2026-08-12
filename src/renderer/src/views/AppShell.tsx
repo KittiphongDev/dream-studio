@@ -1,12 +1,25 @@
 import { useEffect, useState } from 'react'
 
-import { PRESETS } from '@shared/instruments'
-import { isMidiTrack, resolveClipNotes, songLengthBars } from '@shared/song'
+import type { ProjectState } from '@shared/ipc'
+import {
+  isMidiTrack,
+  resolveClipNotes,
+  songLengthBars,
+  songLengthTicks,
+  type Song,
+} from '@shared/song'
 
-import { Icon, trackColor } from '../ui/Icon'
+import { edits } from '../state/edits'
+import { shortcutFor, useShortcuts } from '../state/shortcuts'
 import { useSong } from '../state/useSong'
 import { useTransport } from '../state/useTransport'
-import { Arrangement } from './Arrangement'
+import { Arrangement, type ToolMode } from './Arrangement'
+import { Assistant } from './Assistant'
+import { Browser } from './Browser'
+import { Instrument } from './Instrument'
+import { Mixer } from './Mixer'
+import { PianoRoll } from './PianoRoll'
+import { Shortcuts } from './Shortcuts'
 import { Transport } from './Transport'
 import styles from './AppShell.module.css'
 
@@ -20,24 +33,42 @@ function Pending({ title, detail }: { title: string; detail: string }): React.JS
   )
 }
 
-function TitleBar({ projectPath }: { projectPath: string }): React.JSX.Element {
+function TitleBar(): React.JSX.Element {
   const [maximized, setMaximized] = useState(false)
+  const [project, setProject] = useState<ProjectState | null>(null)
 
   useEffect(() => window.dreamstudio.window.onMaximizedChange(setMaximized), [])
+
+  useEffect(() => {
+    void window.dreamstudio.project.state().then(setProject)
+    return window.dreamstudio.project.onStateChange(setProject)
+  }, [])
 
   return (
     <div className={styles.titlebar}>
       <span className={styles.wordmark}>DreamStudio</span>
 
       <nav className={styles.menu}>
-        {['File', 'Edit', 'Track', 'View'].map((label) => (
-          <button key={label} type="button" className={styles.menuItem}>
-            {label}
+        {(['file', 'edit', 'track', 'view'] as const).map((menu) => (
+          <button
+            key={menu}
+            type="button"
+            className={styles.menuItem}
+            // Popped up under the button rather than at the cursor, so it lands in
+            // the same place whether opened by mouse or keyboard.
+            onClick={(event) => {
+              const bounds = event.currentTarget.getBoundingClientRect()
+              window.dreamstudio.popupMenu(menu, bounds.left, bounds.bottom)
+            }}
+          >
+            {menu[0].toUpperCase() + menu.slice(1)}
           </button>
         ))}
       </nav>
 
-      <span className={styles.docPath}>{projectPath}</span>
+      <span className={styles.docPath}>
+        {project ? `${project.name}${project.dirty ? ' •' : ''}` : ''}
+      </span>
 
       <div className={styles.windowControls}>
         <button
@@ -84,30 +115,25 @@ function TitleBar({ projectPath }: { projectPath: string }): React.JSX.Element {
   )
 }
 
-function Browser(): React.JSX.Element {
-  return (
-    <aside className={`${styles.panel} ${styles.left}`}>
-      <div className={styles.panelHead}>Browser</div>
-      <div className={styles.panelBody}>
-        <div className={styles.groupLabel}>Instruments</div>
-        {PRESETS.map((preset, index) => (
-          <div key={preset.id} className={styles.browserItem} title={preset.description}>
-            <Icon name={preset.id} color={trackColor(index)} />
-            {preset.name}
-          </div>
-        ))}
-      </div>
-    </aside>
-  )
-}
-
-function Editor(): React.JSX.Element {
-  const [tab, setTab] = useState<'roll' | 'tune' | 'mixer'>('roll')
+function Editor({
+  song,
+  selectedClipId,
+  selectedTrackId,
+  tool,
+}: {
+  song: Song
+  selectedClipId: string | null
+  selectedTrackId: string | null
+  tool: ToolMode
+}): React.JSX.Element {
+  const [tab, setTab] = useState<'roll' | 'instrument' | 'mixer' | 'tune' | 'keys'>('roll')
 
   const tabs = [
     { id: 'roll', label: 'Piano roll' },
-    { id: 'tune', label: 'Tune' },
+    { id: 'instrument', label: 'Instrument' },
     { id: 'mixer', label: 'Mixer' },
+    { id: 'tune', label: 'Tune' },
+    { id: 'keys', label: 'Keys' },
   ] as const
 
   return (
@@ -127,17 +153,70 @@ function Editor(): React.JSX.Element {
         ))}
       </div>
 
-      {tab === 'roll' && (
-        <Pending title="Piano roll" detail="Note editing arrives with the editing milestone." />
-      )}
-      {tab === 'tune' && (
-        <Pending
-          title="Tune"
-          detail="Pitch detection and correction are implemented and tested; this view needs recorded audio to show."
-        />
-      )}
-      {tab === 'mixer' && <Pending title="Mixer" detail="Channel strips arrive with the editing milestone." />}
+      <div className={styles.tabBody}>
+        {tab === 'roll' && (
+          <PianoRoll song={song} selectedClipId={selectedClipId} tool={tool} />
+        )}
+        {tab === 'instrument' && <Instrument song={song} selectedTrackId={selectedTrackId} />}
+        {tab === 'mixer' && <Mixer song={song} />}
+        {tab === 'tune' && (
+          <Pending
+            title="Tune"
+            detail="Pitch detection and correction are implemented and tested; this view needs a recorded take to show."
+          />
+        )}
+        {tab === 'keys' && <Shortcuts />}
+      </div>
     </section>
+  )
+}
+
+/**
+ * Bounce the song and hand the samples to the main process to write.
+ *
+ * Rendering has to happen here — Web Audio does not exist in the main process — but
+ * choosing the destination and encoding do not, so they don't.
+ */
+async function exportAudio(song: Song): Promise<void> {
+  const { renderSongToWav } = await import('../audio/render')
+  const wav = await renderSongToWav(song)
+
+  const result = await window.dreamstudio.project.exportAudio(wav)
+  if (result.error) {
+    // eslint-disable-next-line no-alert
+    alert(result.error)
+  }
+}
+
+/** Whether Claude Desktop can reach this app, and a one-click way to make it so. */
+function McpStatus(): React.JSX.Element {
+  const [status, setStatus] = useState<{ running: boolean; connected: boolean } | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    void window.dreamstudio.mcp.status().then(setStatus)
+  }, [])
+
+  async function connect(): Promise<void> {
+    const result = await window.dreamstudio.mcp.connect()
+    setMessage(result.message)
+    setStatus(await window.dreamstudio.mcp.status())
+  }
+
+  if (!status) return <span />
+
+  const connected = status.running && status.connected
+
+  return (
+    <span title={message ?? undefined}>
+      <i className={`${styles.led} ${connected ? styles.on : ''}`} />
+      {connected ? 'MCP connected' : 'MCP not connected'}
+      {!status.connected && status.running && (
+        <button type="button" className={styles.linkButton} onClick={() => void connect()}>
+          Connect Claude Desktop
+        </button>
+      )}
+    </span>
   )
 }
 
@@ -146,23 +225,91 @@ export function AppShell(): React.JSX.Element {
   const song = snapshot?.song ?? null
   const transport = useTransport(song)
 
-  // Space toggles playback, as in every DAW. Ignored while typing.
+  // Selection lives here because two panes share it: the arrangement sets it, the
+  // piano roll reads it.
+  const [selectedClipId, setSelectedClipId] = useState<string | null>(null)
+
+  // The active tool is shell state because the arrangement and the piano roll both
+  // obey it — switching to delete should mean "delete" everywhere, not per pane.
+  const [tool, setTool] = useState<ToolMode>('select')
+  const { bindings } = useShortcuts()
+
+  // The instrument panel follows the selected clip's track, so clicking a clip and
+  // then opening Instrument edits the thing you were just looking at.
+  const selectedTrackId =
+    song?.tracks.find((track) => track.clips.some((clip) => clip.id === selectedClipId))?.id ??
+    song?.tracks[0]?.id ??
+    null
+
+  // Every shortcut resolves through one table, so the settings panel and the handler
+  // can never disagree about what a key does. Ignored while typing.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       const target = event.target as HTMLElement | null
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
 
-      if (event.code === 'Space') {
-        event.preventDefault()
-        void transport.toggle()
+      const action = shortcutFor(event)
+      if (!action) return
+      event.preventDefault()
+
+      switch (action) {
+        case 'playPause':
+          void transport.toggle()
+          break
+        case 'stop':
+          transport.stop()
+          break
+        case 'goToStart':
+          transport.seek(0)
+          break
+        case 'goToEnd':
+          if (song) transport.seek(songLengthTicks(song))
+          break
+        case 'toggleLoop':
+          transport.setLooping(!transport.looping)
+          break
+        case 'toolSelect':
+          setTool('select')
+          break
+        case 'toolDelete':
+          setTool('delete')
+          break
+        case 'duplicate':
+          if (selectedClipId) void edits.duplicateClip(selectedClipId)
+          break
+        case 'deleteSelection':
+          // The piano roll owns Delete while a note is selected in it; it stops the
+          // event there, so reaching here means the arrangement's selection is what
+          // the user meant.
+          if (selectedClipId) void edits.deleteClip(selectedClipId)
+          break
+        case 'undo':
+          void window.dreamstudio.song.runTool('undo', {})
+          break
+        case 'redo':
+          void window.dreamstudio.song.runTool('redo', {})
+          break
       }
     }
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [transport])
+  }, [transport, selectedClipId, song])
+
+  // Commands the native menu can't perform itself, because they need Web Audio.
+  useEffect(() => {
+    return window.dreamstudio.onCommand((command) => {
+      if (command === 'play') void transport.toggle()
+      if (command === 'stop') transport.stop()
+      // The hook runs before the song has loaded, so an early export is ignored
+      // rather than bouncing an empty document.
+      if (command === 'export-audio' && song) void exportAudio(song)
+    })
+  }, [transport, song])
 
   if (!song) return <div className={styles.shell} />
+
+  const clipCount = song.tracks.reduce((total, track) => total + track.clips.length, 0)
 
   const noteCount = song.tracks.reduce(
     (total, track) =>
@@ -175,7 +322,7 @@ export function AppShell(): React.JSX.Element {
 
   return (
     <div className={styles.shell}>
-      <TitleBar projectPath={song.title} />
+      <TitleBar />
 
       <Transport song={song} transport={transport} />
 
@@ -183,28 +330,36 @@ export function AppShell(): React.JSX.Element {
         <Browser />
 
         <div className={styles.workspace}>
-          <Arrangement song={song} positionTicks={transport.positionTicks} onSeek={transport.seek} />
-          <Editor />
+          <Arrangement
+            song={song}
+            positionTicks={transport.positionTicks}
+            onSeek={transport.seek}
+            selectedClipId={selectedClipId}
+            onSelectClip={setSelectedClipId}
+            tool={tool}
+            onToolChange={setTool}
+            toolKeys={{ select: bindings.toolSelect, delete: bindings.toolDelete }}
+          />
+          <Editor
+            song={song}
+            selectedClipId={selectedClipId}
+            selectedTrackId={selectedTrackId}
+            tool={tool}
+          />
         </div>
 
-        <aside className={`${styles.panel} ${styles.right}`}>
-          <div className={styles.panelHead}>Assistant</div>
-          <Pending
-            title="Not connected yet"
-            detail="The tool layer and MCP server arrive next. Until then the song is edited through the document directly."
-          />
-        </aside>
+        <Assistant />
       </div>
 
       <div className={styles.statusbar}>
-        <span>
-          <i className={styles.led} />
-          MCP not connected
-        </span>
+        <McpStatus />
         <span>{transport.ready ? '48 kHz · running' : 'Audio idle — press play to start'}</span>
         <span className={styles.statusRight}>
           <span>
-            {song.tracks.length} {song.tracks.length === 1 ? 'track' : 'tracks'}
+            {song.tracks.length} {song.tracks.length === 1 ? 'line' : 'lines'}
+          </span>
+          <span>
+            {clipCount} {clipCount === 1 ? 'track' : 'tracks'}
           </span>
           <span>{noteCount} notes</span>
           <span>{songLengthBars(song)} bars</span>

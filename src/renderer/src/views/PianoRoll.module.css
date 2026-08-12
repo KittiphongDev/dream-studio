@@ -1,0 +1,162 @@
+.roll {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--bg-deep);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 10px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--text-lo);
+}
+
+.grid {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-lo);
+}
+
+.grid select {
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  color: var(--text-hi);
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 4px;
+}
+
+.grid select:focus-visible {
+  outline: 1px solid var(--accent);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.keys {
+  position: relative;
+  background: var(--bg-raised);
+  border-right: 1px solid var(--line);
+}
+
+.key {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.4);
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-lo);
+  padding-left: 4px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+}
+
+.key.black {
+  background: #17191d;
+  color: transparent;
+}
+
+.key.white {
+  background: #30353b;
+}
+
+.lane {
+  position: relative;
+  overflow: hidden;
+  /* The whole surface is a target for writing notes. */
+  cursor: crosshair;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  pointer-events: none;
+}
+
+.row.blackRow {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.beat {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+}
+
+.beat.bar {
+  background: var(--line-strong);
+}
+
+.note {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 1px;
+  cursor: grab;
+  /* Signals the resize handle without needing a separate element. */
+  background-clip: padding-box;
+}
+
+.note:active {
+  cursor: grabbing;
+}
+
+.note::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 25%;
+  min-width: 4px;
+  cursor: ew-resize;
+}
+
+.selectedNote {
+  outline: 1px solid var(--text-hi);
+  outline-offset: 1px;
+}
+
+.empty {
+  margin: auto;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-lo);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.empty strong {
+  display: block;
+  color: var(--text-mid);
+  font-weight: 600;
+  font-size: 12px;
+}

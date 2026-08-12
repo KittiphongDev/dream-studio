@@ -88,3 +88,50 @@
 .value.playing {
   color: var(--accent);
 }
+
+.select {
+  background: none;
+  border: 1px solid transparent;
+  padding: 1px 2px;
+  cursor: pointer;
+}
+
+.select:hover {
+  border-color: var(--line-strong);
+  color: var(--text-hi);
+}
+
+.select:focus-visible {
+  outline: 1px solid var(--accent);
+}
+
+.keyGroup {
+  display: flex;
+  gap: 2px;
+  align-items: baseline;
+}
+
+.tempo {
+  cursor: ns-resize;
+  user-select: none;
+}
+
+.tempo:hover {
+  color: var(--accent);
+}
+
+.tempo:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tempoInput {
+  width: 5ch;
+  background: var(--bg-deep);
+  border: 1px solid var(--accent);
+  padding: 0 2px;
+}
+
+.tempoInput:focus {
+  outline: none;
+}

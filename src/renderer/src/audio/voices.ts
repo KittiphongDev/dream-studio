@@ -19,6 +19,9 @@ export interface InstrumentVoice {
    * @param time   transport time in seconds, supplied by the scheduler
    */
   trigger(midi: number, duration: Tone.Unit.Time, time: number, velocity: number): void
+  /** Release every sounding voice now. Called when the transport stops, so a pad with
+   *  a three-second release doesn't keep playing after the user hits pause. */
+  silence(): void
   dispose(): void
 }
 
@@ -130,6 +133,17 @@ class DrumKit implements InstrumentVoice {
     }
   }
 
+  silence(): void {
+    // Percussion is one-shot and decays on its own, but a note triggered a
+    // millisecond before the stop would otherwise still speak.
+    this.kick.triggerRelease()
+    this.snareNoise.triggerRelease()
+    this.snareBody.triggerRelease()
+    this.hat.triggerRelease()
+    this.openHat.triggerRelease()
+    this.cymbal.triggerRelease()
+  }
+
   dispose(): void {
     this.kick.dispose()
     this.snareNoise.dispose()
@@ -159,11 +173,18 @@ class PitchedVoice implements InstrumentVoice {
       ): unknown
       dispose(): unknown
     },
+    /** Supplied by each factory, which knows whether it built a polyphonic synth
+     *  (releaseAll) or a monophonic one (triggerRelease). */
+    private readonly stopAll: () => void,
     private readonly extra: Tone.ToneAudioNode[] = [],
   ) {}
 
   trigger(midi: number, duration: Tone.Unit.Time, time: number, velocity: number): void {
     this.synth.triggerAttackRelease(hz(midi), duration, time, velocity)
+  }
+
+  silence(): void {
+    this.stopAll()
   }
 
   dispose(): void {
@@ -188,7 +209,7 @@ function createAnalogBass(p: Record<string, number>): InstrumentVoice {
     },
     portamento: p.glide,
   })
-  return new PitchedVoice(synth, synth)
+  return new PitchedVoice(synth, synth, () => synth.triggerRelease())
 }
 
 function createRhodes(p: Record<string, number>): InstrumentVoice {
@@ -203,7 +224,7 @@ function createRhodes(p: Record<string, number>): InstrumentVoice {
     modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0.05, release: 0.4 },
   })
   synth.maxPolyphony = 16
-  return new PitchedVoice(synth, synth)
+  return new PitchedVoice(synth, synth, () => synth.releaseAll())
 }
 
 function createWarmPad(p: Record<string, number>): InstrumentVoice {
@@ -214,7 +235,7 @@ function createWarmPad(p: Record<string, number>): InstrumentVoice {
   })
   synth.maxPolyphony = 12
   synth.connect(filter)
-  return new PitchedVoice(filter, synth, [])
+  return new PitchedVoice(filter, synth, () => synth.releaseAll(), [])
 }
 
 function createPluckLead(p: Record<string, number>): InstrumentVoice {
@@ -225,7 +246,7 @@ function createPluckLead(p: Record<string, number>): InstrumentVoice {
   })
   synth.maxPolyphony = 8
   synth.connect(filter)
-  return new PitchedVoice(filter, synth, [])
+  return new PitchedVoice(filter, synth, () => synth.releaseAll(), [])
 }
 
 /** Noise through a filter that sweeps on every hit — a riser or a downlifter depending
@@ -254,11 +275,338 @@ class NoiseSweep implements InstrumentVoice {
     this.synth.triggerAttackRelease(duration, time, velocity)
   }
 
+  silence(): void {
+    this.synth.triggerRelease()
+  }
+
   dispose(): void {
     this.synth.dispose()
     this.filter.dispose()
     this.output.dispose()
   }
+}
+
+// ---------------------------------------------------------------------------
+// Keys
+// ---------------------------------------------------------------------------
+
+function createGrandPiano(p: Record<string, number>): InstrumentVoice {
+  // Two detuned partials through a lowpass: a struck string is inharmonic and loses
+  // its top end as it decays, which a single oscillator cannot suggest.
+  const filter = new Tone.Filter(1200 + p.brightness * 8000, 'lowpass')
+  const synth = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 3.01,
+    modulationIndex: 6 + p.brightness * 10,
+    oscillator: { type: 'triangle' },
+    modulation: { type: 'sine' },
+    envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
+    modulationEnvelope: { attack: 0.001, decay: 0.6, sustain: 0.02, release: 0.4 },
+  })
+  synth.maxPolyphony = 24
+  synth.connect(filter)
+  return new PitchedVoice(filter, synth, () => synth.releaseAll(), [])
+}
+
+function createElectricOrgan(p: Record<string, number>): InstrumentVoice {
+  const distortion = new Tone.Distortion(p.drive * 0.6)
+  const tremolo = new Tone.Tremolo(5.2, p.vibrato).start()
+
+  // Flat envelope with no decay is what makes an organ an organ.
+  const synth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'fatsine', count: 3, spread: 14 },
+    envelope: {
+      attack: 0.005,
+      decay: 0.05 + p.percussion * 0.3,
+      sustain: 1 - p.percussion * 0.25,
+      release: 0.12,
+    },
+  })
+  synth.maxPolyphony = 16
+  synth.connect(distortion)
+  distortion.connect(tremolo)
+  return new PitchedVoice(tremolo, synth, () => synth.releaseAll(), [distortion])
+}
+
+function createCelesta(p: Record<string, number>): InstrumentVoice {
+  const synth = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 4.5,
+    modulationIndex: 8 + p.brightness * 14,
+    oscillator: { type: 'sine' },
+    modulation: { type: 'sine' },
+    envelope: { attack: 0.001, decay: p.decay, sustain: 0, release: p.decay * 0.5 },
+    modulationEnvelope: { attack: 0.001, decay: 0.25, sustain: 0, release: 0.2 },
+  })
+  synth.maxPolyphony = 12
+  return new PitchedVoice(synth, synth, () => synth.releaseAll())
+}
+
+// ---------------------------------------------------------------------------
+// Plucked strings
+// ---------------------------------------------------------------------------
+
+/**
+ * Guitars and harp use Karplus-Strong (`Tone.PluckSynth`) rather than an oscillator.
+ * Physically modelling a plucked string gives the natural decay and slight
+ * inharmonicity that make it read as a *string* — subtractive synthesis of the same
+ * note reads as a synth imitating one.
+ *
+ * PluckSynth is monophonic, so a small round-robin pool provides polyphony; without
+ * it a strummed chord would cut itself off to one note.
+ */
+class PluckedPool implements InstrumentVoice {
+  readonly output: Tone.ToneAudioNode
+  private voices: Tone.PluckSynth[] = []
+  private extra: Tone.ToneAudioNode[] = []
+  private next = 0
+
+  constructor(
+    count: number,
+    options: { attackNoise: number; dampening: number; resonance: number },
+    tail?: Tone.ToneAudioNode,
+    tailNodes: Tone.ToneAudioNode[] = [],
+  ) {
+    const input = tail ?? new Tone.Gain(1)
+    this.output = tail ? tail : input
+    this.extra = tail ? tailNodes : [input]
+
+    for (let i = 0; i < count; i += 1) {
+      const pluck = new Tone.PluckSynth(options)
+      pluck.connect(tail ?? input)
+      this.voices.push(pluck)
+    }
+  }
+
+  // `duration` is unused by design: a plucked string has no gate to hold, so it rings
+  // for as long as its dampening allows regardless of the written note length.
+  trigger(midi: number, _duration: Tone.Unit.Time, time: number, velocity: number): void {
+    const voice = this.voices[this.next]
+    this.next = (this.next + 1) % this.voices.length
+    voice.triggerAttack(hz(midi), time)
+    voice.volume.setValueAtTime(Tone.gainToDb(Math.max(0.05, velocity)), time)
+  }
+
+  silence(): void {
+    // Nothing to release — the model decays on its own and has no gate.
+  }
+
+  dispose(): void {
+    for (const voice of this.voices) voice.dispose()
+    for (const node of this.extra) node.dispose()
+  }
+}
+
+function createAcousticGuitar(p: Record<string, number>): InstrumentVoice {
+  const body = new Tone.Filter(400 + p.brightness * 4000, 'lowpass')
+  return new PluckedPool(
+    8,
+    { attackNoise: 0.4 + p.pluck * 2.5, dampening: 1200 + (1 - p.damping) * 5000, resonance: 0.92 },
+    body,
+    [body],
+  )
+}
+
+function createElectricGuitar(p: Record<string, number>): InstrumentVoice {
+  const distortion = new Tone.Distortion(p.drive * 0.8)
+  const tone = new Tone.Filter(600 + p.tone * 6000, 'lowpass')
+  distortion.connect(tone)
+  return new PluckedPool(
+    8,
+    { attackNoise: 1.2, dampening: 2000 + (1 - p.damping) * 6000, resonance: 0.97 },
+    tone,
+    [distortion, tone],
+  )
+}
+
+function createHarp(p: Record<string, number>): InstrumentVoice {
+  const body = new Tone.Filter(800 + p.brightness * 5000, 'lowpass')
+  return new PluckedPool(
+    12,
+    { attackNoise: 0.6, dampening: 3000 + (1 - p.damping) * 6000, resonance: 0.96 },
+    body,
+    [body],
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Bowed, wind and brass
+// ---------------------------------------------------------------------------
+
+function createStrings(p: Record<string, number>): InstrumentVoice {
+  const filter = new Tone.Filter(p.cutoff, 'lowpass')
+  const synth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'fatsawtooth', count: 5, spread: p.detune },
+    envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
+  })
+  synth.maxPolyphony = 16
+  synth.connect(filter)
+  return new PitchedVoice(filter, synth, () => synth.releaseAll(), [])
+}
+
+function createSoloViolin(p: Record<string, number>): InstrumentVoice {
+  const filter = new Tone.Filter(900 + p.brightness * 6000, 'lowpass')
+  const vibrato = new Tone.Vibrato(5.5, p.vibrato * 0.4)
+  const synth = new Tone.Synth({
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
+  })
+  synth.connect(filter)
+  filter.connect(vibrato)
+  return new PitchedVoice(vibrato, synth, () => synth.triggerRelease(), [filter])
+}
+
+function createBrass(p: Record<string, number>): InstrumentVoice {
+  const distortion = new Tone.Distortion(p.drive * 0.4)
+  const filter = new Tone.Filter(700 + p.brightness * 5000, 'lowpass')
+  // The filter envelope opening after the amp envelope is what gives brass its bloom.
+  const synth = new Tone.PolySynth(Tone.MonoSynth, {
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
+    filterEnvelope: {
+      attack: p.attack * 2.5,
+      decay: 0.4,
+      sustain: 0.7,
+      release: 0.6,
+      baseFrequency: 300,
+      octaves: 3,
+    },
+  })
+  synth.maxPolyphony = 8
+  synth.connect(distortion)
+  distortion.connect(filter)
+  return new PitchedVoice(filter, synth, () => synth.releaseAll(), [distortion])
+}
+
+function createFlute(p: Record<string, number>): InstrumentVoice {
+  const out = new Tone.Gain(1)
+  const vibrato = new Tone.Vibrato(5, p.vibrato * 0.25)
+
+  const synth = new Tone.Synth({
+    oscillator: { type: 'sine' },
+    envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
+  })
+
+  // Breath noise on the attack — a flute without it sounds like a test tone.
+  const breathFilter = new Tone.Filter(2400, 'bandpass')
+  const breath = new Tone.NoiseSynth({
+    noise: { type: 'pink' },
+    envelope: { attack: p.attack, decay: 0.25, sustain: 0.04 * p.breath, release: 0.3 },
+  })
+  breath.volume.value = Tone.gainToDb(Math.max(0.001, p.breath * 0.35))
+
+  synth.connect(vibrato)
+  vibrato.connect(out)
+  breath.connect(breathFilter)
+  breathFilter.connect(out)
+
+  return {
+    output: out,
+    trigger(midi, duration, time, velocity) {
+      synth.triggerAttackRelease(hz(midi), duration, time, velocity)
+      breath.triggerAttackRelease(duration, time, velocity * 0.8)
+    },
+    silence() {
+      synth.triggerRelease()
+      breath.triggerRelease()
+    },
+    dispose() {
+      synth.dispose()
+      breath.dispose()
+      breathFilter.dispose()
+      vibrato.dispose()
+      out.dispose()
+    },
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Synths
+// ---------------------------------------------------------------------------
+
+function createSuperSaw(p: Record<string, number>): InstrumentVoice {
+  const filter = new Tone.Filter({ frequency: p.cutoff, type: 'lowpass', Q: p.resonance })
+  const synth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'fatsawtooth', count: 7, spread: p.detune },
+    envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
+  })
+  synth.maxPolyphony = 10
+  synth.connect(filter)
+  return new PitchedVoice(filter, synth, () => synth.releaseAll(), [])
+}
+
+function createSubBass(p: Record<string, number>): InstrumentVoice {
+  const distortion = new Tone.Distortion(p.drive * 0.5)
+  const synth = new Tone.MonoSynth({
+    oscillator: { type: 'sine' },
+    envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
+    filterEnvelope: { attack: 0.01, decay: 0.2, sustain: 1, release: 0.4, baseFrequency: 120, octaves: 1 },
+  })
+  synth.connect(distortion)
+  return new PitchedVoice(distortion, synth, () => synth.triggerRelease(), [])
+}
+
+function createFmBell(p: Record<string, number>): InstrumentVoice {
+  const synth = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: p.harmonicity,
+    modulationIndex: 6 + p.brightness * 18,
+    oscillator: { type: 'sine' },
+    modulation: { type: 'sine' },
+    envelope: { attack: 0.002, decay: p.decay, sustain: 0, release: p.decay * 0.6 },
+    modulationEnvelope: { attack: 0.002, decay: 0.4, sustain: 0, release: 0.3 },
+  })
+  synth.maxPolyphony = 12
+  return new PitchedVoice(synth, synth, () => synth.releaseAll())
+}
+
+function createChoir(p: Record<string, number>): InstrumentVoice {
+  // Two peaking filters approximate vowel formants — the cheapest way to make an
+  // oscillator read as a voice rather than a pad.
+  const first = new Tone.Filter({ frequency: 500 + p.vowel * 400, type: 'bandpass', Q: 1.6 })
+  const second = new Tone.Filter({ frequency: 1200 + p.vowel * 1400, type: 'bandpass', Q: 1.2 })
+  const mix = new Tone.Gain(1)
+
+  const synth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'fatsawtooth', count: 4, spread: 18 },
+    envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
+  })
+  synth.maxPolyphony = 12
+
+  synth.connect(first)
+  synth.connect(second)
+  first.connect(mix)
+  second.connect(mix)
+
+  const breath = new Tone.Noise('pink').start()
+  const breathGain = new Tone.Gain(p.breath * 0.05)
+  breath.connect(breathGain)
+  breathGain.connect(mix)
+
+  return {
+    output: mix,
+    trigger: (midi, duration, time, velocity) =>
+      synth.triggerAttackRelease(hz(midi), duration, time, velocity),
+    silence: () => synth.releaseAll(),
+    dispose() {
+      synth.dispose()
+      first.dispose()
+      second.dispose()
+      breath.dispose()
+      breathGain.dispose()
+      mix.dispose()
+    },
+  }
+}
+
+function createMarimba(p: Record<string, number>): InstrumentVoice {
+  const synth = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 4,
+    modulationIndex: 3 + p.brightness * 6,
+    oscillator: { type: 'sine' },
+    modulation: { type: 'triangle' },
+    envelope: { attack: 0.001, decay: p.decay, sustain: 0, release: p.decay * 0.4 },
+    modulationEnvelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.1 },
+  })
+  synth.maxPolyphony = 10
+  return new PitchedVoice(synth, synth, () => synth.releaseAll())
 }
 
 // ---------------------------------------------------------------------------
@@ -271,10 +619,42 @@ export function createVoice(presetId: string, params: Record<string, number>): I
   switch (presetId) {
     case 'drum-kit':
       return new DrumKit(p)
+    case 'electronic-kit':
+      return new DrumKit({ ...p, snap: p.snap })
     case 'analog-bass':
       return createAnalogBass(p)
+    case 'sub-bass':
+      return createSubBass(p)
     case 'rhodes':
       return createRhodes(p)
+    case 'grand-piano':
+      return createGrandPiano(p)
+    case 'electric-organ':
+      return createElectricOrgan(p)
+    case 'celesta':
+      return createCelesta(p)
+    case 'acoustic-guitar':
+      return createAcousticGuitar(p)
+    case 'electric-guitar':
+      return createElectricGuitar(p)
+    case 'harp':
+      return createHarp(p)
+    case 'strings':
+      return createStrings(p)
+    case 'solo-violin':
+      return createSoloViolin(p)
+    case 'brass':
+      return createBrass(p)
+    case 'flute':
+      return createFlute(p)
+    case 'super-saw':
+      return createSuperSaw(p)
+    case 'fm-bell':
+      return createFmBell(p)
+    case 'choir':
+      return createChoir(p)
+    case 'marimba':
+      return createMarimba(p)
     case 'pluck-lead':
       return createPluckLead(p)
     case 'noise-sweep':

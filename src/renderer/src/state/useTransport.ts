@@ -6,6 +6,8 @@ import { AudioEngine } from '../audio/engine'
 
 export interface Transport {
   playing: boolean
+  looping: boolean
+  setLooping: (looping: boolean) => void
   /** Playhead position in document ticks. */
   positionTicks: number
   /** Whether the audio context has been unlocked by a user gesture yet. */
@@ -33,6 +35,9 @@ export function useTransport(song: Song | null): Transport {
   const [playing, setPlaying] = useState(false)
   const [ready, setReady] = useState(false)
   const [positionTicks, setPositionTicks] = useState(0)
+  // Looping on by default: while writing an eight-bar idea you almost always want it
+  // to come round again rather than stopping.
+  const [looping, setLoopingState] = useState(true)
 
   // Keep the audio graph in step with the document, but only once the engine exists.
   useEffect(() => {
@@ -67,6 +72,9 @@ export function useTransport(song: Song | null): Transport {
     if (!engine) {
       engine = new AudioEngine()
       engineRef.current = engine
+      // The smoke test reads the engine's rebuild counters to prove that moving a
+      // fader doesn't tear down the audio graph. Nothing in the app reads this.
+      ;(window as unknown as { __dreamstudioEngine?: AudioEngine }).__dreamstudioEngine = engine
     }
 
     await engine.start()
@@ -80,6 +88,7 @@ export function useTransport(song: Song | null): Transport {
     }
 
     engine.setSong(song)
+    engine.setLoop(looping)
     engine.play()
     setPlaying(true)
     frameRef.current = requestAnimationFrame(followPlayhead)
@@ -97,5 +106,10 @@ export function useTransport(song: Song | null): Transport {
     setPositionTicks(tick)
   }, [])
 
-  return { playing, positionTicks, ready, toggle, stop, seek }
+  const setLooping = useCallback((next: boolean) => {
+    setLoopingState(next)
+    engineRef.current?.setLoop(next)
+  }, [])
+
+  return { playing, looping, setLooping, positionTicks, ready, toggle, stop, seek }
 }

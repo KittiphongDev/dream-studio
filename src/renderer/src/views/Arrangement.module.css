@@ -2,31 +2,111 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* Without this the 4000px timeline stretches the grid column instead of scrolling
+     inside it — flex and grid children default to min-width:auto, which refuses to
+     shrink below their content. */
+  min-width: 0;
   background: var(--bg-deep);
 }
 
-/* --- Ruler ---------------------------------------------------------------- */
+/* --- Toolbar -------------------------------------------------------------- */
 
-.ruler {
-  display: grid;
-  grid-template-columns: var(--track-header-w) 1fr;
-  height: 34px;
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 28px;
+  padding: 0 10px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--line);
   flex: none;
 }
 
-.rulerCorner {
-  border-right: 1px solid var(--line);
-  display: flex;
-  align-items: flex-end;
-  padding: 0 0 4px 10px;
+.title {
   font-size: 11px;
   color: var(--text-lo);
 }
 
+.hint {
+  font-size: 11px;
+  color: var(--text-lo);
+  opacity: 0.75;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-lo);
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom button {
+  width: 20px;
+  height: 18px;
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  color: var(--text-mid);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.zoom button:hover {
+  background: var(--bg-control-hi);
+  color: var(--text-hi);
+}
+
+.zoom button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* --- Scrolling surface ----------------------------------------------------- */
+
+/* One scroll container for both axes. The ruler and the track headers stay put with
+   `sticky`, which means there is no scroll-syncing code that can drift out of step. */
+.scroll {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+
+.timeline {
+  position: relative;
+  min-width: 100%;
+}
+
+/* --- Ruler ----------------------------------------------------------------- */
+
+.ruler {
+  display: flex;
+  height: 34px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.rulerCorner {
+  width: var(--header-width);
+  flex: none;
+  border-right: 1px solid var(--line);
+  background: var(--bg-panel);
+  position: sticky;
+  left: 0;
+  z-index: 4;
+}
+
 .rulerLane {
   position: relative;
+  flex: none;
   cursor: pointer;
 }
 
@@ -43,13 +123,14 @@
   background: rgba(255, 255, 255, 0.04);
   overflow: hidden;
   white-space: nowrap;
+  pointer-events: none;
 }
 
 .barTick {
   position: absolute;
   bottom: 0;
   height: 19px;
-  padding-left: 5px;
+  padding-left: 4px;
   font-family: var(--mono);
   font-size: 11px;
   color: var(--text-lo);
@@ -58,29 +139,131 @@
   pointer-events: none;
 }
 
-/* --- Tracks --------------------------------------------------------------- */
+/* --- Tracks ---------------------------------------------------------------- */
 
-.scroll {
-  flex: 1;
-  overflow-y: auto;
-  position: relative;
-  min-height: 0;
-}
-
+/* Height comes from the vertical zoom control, not a token. */
 .track {
-  display: grid;
-  grid-template-columns: var(--track-header-w) 1fr;
-  height: var(--row-h);
+  display: flex;
   border-bottom: 1px solid var(--line);
 }
 
-.trackHead {
+/* The row being dragged to a new position. Kept faint but visible rather than hidden,
+   so it stays clear *what* is being moved while the drop indicator shows where to. */
+.track.dragging {
+  opacity: 0.4;
+}
+
+.track.dropTarget {
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}
+
+.lengthField {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-right: 8px;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-lo);
+}
+
+/* Chrome lays its spin buttons *over* the text in a field this narrow, which left the
+   number half-hidden behind the arrows. They are removed and replaced by the −/+ pair
+   next to the field, matching the zoom controls beside it. */
+.lengthField input {
+  width: 6ch;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  color: var(--text-hi);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 2px 4px;
+}
+
+.lengthField input::-webkit-outer-spin-button,
+.lengthField input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.lengthField input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* --- Tool modes ------------------------------------------------------------ */
+
+.tools {
+  display: flex;
+  gap: 2px;
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 7px;
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  color: var(--text-mid);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tool:hover {
+  background: var(--bg-control-hi);
+  color: var(--text-hi);
+}
+
+.tool:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tool.activeTool {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* The bound key, shown on the button itself — a mode you can only discover by reading
+   documentation is a mode nobody uses. */
+.toolKey {
+  font-family: var(--mono);
+  font-size: 9px;
+  opacity: 0.7;
+}
+
+/* Deleting is destructive, so the whole timeline says so while the tool is armed. */
+.scroll.deleting [data-lane] {
+  cursor: crosshair;
+}
+
+.scroll.deleting .clip:hover {
+  border-color: var(--bad, #d9534f);
+  background: color-mix(in srgb, var(--bad, #d9534f) 26%, transparent);
+}
+
+.trackHead {
+  width: var(--header-width);
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding-right: 6px;
   background: var(--bg-panel);
   border-right: 1px solid var(--line);
+  /* Pinned so the track you are editing stays identified however far you scroll. */
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  overflow: hidden;
 }
 
 .trackColor {
@@ -89,8 +272,61 @@
   flex: none;
 }
 
+/* --- Reorder grip ---------------------------------------------------------- */
+
+.grip {
+  flex: none;
+  width: 13px;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-lo);
+  font-size: 11px;
+  line-height: 1;
+  cursor: grab;
+  /* The pointer must not be captured by text selection mid-drag. */
+  user-select: none;
+  touch-action: none;
+}
+
+.grip:hover {
+  color: var(--text-hi);
+  background: var(--bg-control);
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+.grip:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* --- Header body ----------------------------------------------------------- */
+
+.trackMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 0;
+}
+
+.trackTop {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .trackIcon {
-  margin-left: 7px;
+  flex: none;
 }
 
 .trackName {
@@ -99,7 +335,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-left: 1px;
   color: var(--text-hi);
   font-size: 12px;
 }
@@ -108,18 +343,20 @@
   display: block;
   font-size: 11px;
   color: var(--text-lo);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .toggle {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   display: grid;
   place-items: center;
   background: var(--bg-control);
   border: 1px solid var(--line);
   color: var(--text-lo);
   font: inherit;
-  font-size: 11px;
+  font-size: 10px;
   cursor: pointer;
   padding: 0;
   flex: none;
@@ -147,8 +384,140 @@
   color: var(--good);
 }
 
+/* --- Inline track controls -------------------------------------------------- */
+
+.trackControls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.slider {
+  position: relative;
+  height: 14px;
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  cursor: ew-resize;
+  overflow: hidden;
+  min-width: 0;
+  touch-action: none;
+}
+
+.slider:hover {
+  border-color: var(--line-strong);
+}
+
+.slider:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.volumeSlider {
+  flex: 1.6;
+}
+
+.panSlider {
+  flex: 1;
+}
+
+.sliderFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--accent-dim);
+  pointer-events: none;
+}
+
+/* Sits above the fill so the value stays readable at any position. Numbers are
+   tabular so they don't jitter as the value changes under the pointer. */
+.sliderLabel {
+  position: relative;
+  display: block;
+  padding: 0 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.pitch {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-control);
+}
+
+.pitch button {
+  width: 13px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-lo);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pitch button:hover {
+  color: var(--text-hi);
+  background: var(--bg-control-hi);
+}
+
+.pitch button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.pitch span {
+  min-width: 20px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-lo);
+}
+
+/* A transposed track is a thing you want to notice from across the arrangement —
+   it is a common cause of "why does this sound wrong". */
+.pitch span.pitchActive {
+  color: var(--accent);
+}
+
+/* --- Clip menu footer ------------------------------------------------------- */
+
+.clipMenuFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px 7px;
+  border-top: 1px solid var(--line);
+}
+
+.clipMenuWhere {
+  font-size: 10px;
+  color: var(--text-lo);
+}
+
+.clipLevel {
+  width: 100%;
+  height: 16px;
+}
+
 .lane {
   position: relative;
+  flex: none;
   background-image: repeating-linear-gradient(
     90deg,
     var(--line) 0 1px,
@@ -160,7 +529,7 @@
   opacity: 0.32;
 }
 
-/* --- Clips ---------------------------------------------------------------- */
+/* --- Clips ----------------------------------------------------------------- */
 
 .clip {
   position: absolute;
@@ -190,6 +559,24 @@
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
+.clip.draggable {
+  cursor: grab;
+}
+
+.clip.draggable:active {
+  cursor: grabbing;
+}
+
+.resizeHandle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 15%;
+  min-width: 6px;
+  cursor: ew-resize;
+}
+
 .clipTitle {
   position: absolute;
   inset: 0 0 auto 0;
@@ -202,11 +589,13 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 .clipNotes {
   position: absolute;
   inset: 15px 2px 3px;
+  pointer-events: none;
 }
 
 .note {
@@ -216,7 +605,7 @@
   border-radius: 1px;
 }
 
-/* --- Playhead ------------------------------------------------------------- */
+/* --- Playhead --------------------------------------------------------------- */
 
 .playhead {
   position: absolute;
@@ -239,8 +628,68 @@
   border-top: 5px solid var(--accent);
 }
 
-.empty {
-  padding: 24px;
+/* --- Add track --------------------------------------------------------------- */
+
+.addRow {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-panel);
+  position: sticky;
+  left: 0;
+  width: fit-content;
+  min-width: var(--header-width);
+  z-index: 2;
+}
+
+.addTrack {
+  background: none;
+  border: 1px dashed var(--line-strong);
   color: var(--text-lo);
+  font: inherit;
   font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.addTrack:hover {
+  color: var(--text-hi);
+  border-color: var(--accent);
+}
+
+.addTrack:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.addChoices {
+  display: flex;
+  gap: 4px;
+}
+
+.addChoice {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  color: var(--text-mid);
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.addChoice:hover {
+  background: var(--bg-control-hi);
+  color: var(--text-hi);
+}
+
+.addChoice:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
 }

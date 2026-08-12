@@ -1,3 +1,6 @@
 export * from './schema'
 export * from './time'
 export * from './factory'
+export * from './theory'
+export * from './grooves'
+export * from './describe'

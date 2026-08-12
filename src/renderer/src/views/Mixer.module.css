@@ -1,0 +1,202 @@
+.mixer {
+  display: flex;
+  gap: 1px;
+  padding: 10px 12px;
+  background: var(--bg-deep);
+  min-height: 100%;
+  overflow-x: auto;
+}
+
+.strip {
+  width: 84px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 6px;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-hi);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  border-bottom: 2px solid var(--strip-color);
+  padding-bottom: 4px;
+  width: 100%;
+}
+
+.nameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pan. Dragging horizontally is what a knob affords, so that is what it accepts. */
+.knob {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 34%, var(--bg-control-hi), #1a1d21);
+  border: 1px solid var(--line-strong);
+  position: relative;
+  cursor: ew-resize;
+  flex: none;
+}
+
+.knob::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 1px;
+  height: 11px;
+  background: var(--accent);
+  transform-origin: 50% 13px;
+  transform: translateX(-50%) rotate(var(--rotation));
+}
+
+.knob:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.fader {
+  width: 100%;
+  height: 96px;
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  position: relative;
+  cursor: ns-resize;
+}
+
+.fader:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.faderFill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(76, 141, 255, 0.34), rgba(76, 141, 255, 0.08));
+  pointer-events: none;
+}
+
+.faderCap {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  height: 5px;
+  background: var(--bg-control-hi);
+  border: 1px solid var(--line-strong);
+  pointer-events: none;
+}
+
+.readout {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-mid);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Semitone stepper. Discrete rather than a knob, because a pitch between two
+   semitones is not a value this control can produce. */
+.pitch {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  border: 1px solid var(--line);
+  background: var(--bg-control);
+}
+
+.pitch button {
+  width: 14px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-lo);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pitch button:hover {
+  color: var(--text-hi);
+  background: var(--bg-control-hi);
+}
+
+.pitch button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.pitch span {
+  min-width: 22px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-lo);
+}
+
+.pitch span.pitchActive {
+  color: var(--accent);
+}
+
+.buttons {
+  display: flex;
+  gap: 3px;
+}
+
+.toggle {
+  width: 20px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-control);
+  border: 1px solid var(--line);
+  color: var(--text-lo);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.toggle:hover {
+  color: var(--text-hi);
+  background: var(--bg-control-hi);
+}
+
+.toggle:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.toggle.mute {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.toggle.solo {
+  background: rgba(79, 176, 106, 0.18);
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.master .name {
+  border-bottom-color: var(--accent);
+}

@@ -113,6 +113,214 @@ export const PRESETS: readonly PresetSpec[] = [
       sweepTo: { label: 'Sweep to', min: 200, max: 16000, default: 9000, unit: 'Hz' },
     },
   },
+
+  // --- Keys ------------------------------------------------------------------
+  {
+    id: 'grand-piano',
+    name: 'Grand Piano',
+    role: 'chords',
+    description:
+      'Acoustic piano — struck attack, long ringing decay, softening tone as you play quieter. The default for anything written at a keyboard.',
+    params: {
+      ...ENVELOPE_PARAMS,
+      attack: { label: 'Attack', min: 0.001, max: 0.05, default: 0.002, unit: 's' },
+      decay: { label: 'Decay', min: 0.5, max: 8, default: 3.2, unit: 's' },
+      sustain: { label: 'Sustain', min: 0, max: 1, default: 0.08 },
+      release: { label: 'Release', min: 0.1, max: 6, default: 1.2, unit: 's' },
+      brightness: { label: 'Brightness', min: 0, max: 1, default: 0.5 },
+    },
+  },
+  {
+    id: 'electric-organ',
+    name: 'Electric Organ',
+    role: 'chords',
+    description:
+      'Drawbar organ — instant attack, flat sustain, no decay. Add drive for rock, keep it clean for gospel and soul.',
+    params: {
+      drive: { label: 'Drive', min: 0, max: 1, default: 0.2 },
+      percussion: { label: 'Percussion', min: 0, max: 1, default: 0.3 },
+      vibrato: { label: 'Vibrato', min: 0, max: 1, default: 0.15 },
+    },
+  },
+  {
+    id: 'celesta',
+    name: 'Celesta',
+    role: 'lead',
+    description:
+      'Bell-like tuned percussion. Delicate and glassy — high counter-melodies and music-box textures.',
+    params: {
+      decay: { label: 'Decay', min: 0.3, max: 6, default: 2.2, unit: 's' },
+      brightness: { label: 'Brightness', min: 0, max: 1, default: 0.7 },
+    },
+  },
+
+  // --- Guitars and plucked strings -------------------------------------------
+  {
+    id: 'acoustic-guitar',
+    name: 'Acoustic Guitar',
+    role: 'chords',
+    description:
+      'Steel-string guitar, modelled by plucking a resonating string. Bright attack decaying naturally. Strummed chords and fingerpicking.',
+    params: {
+      brightness: { label: 'Brightness', min: 0, max: 1, default: 0.6 },
+      damping: { label: 'Damping', min: 0, max: 1, default: 0.35 },
+      pluck: { label: 'Pluck hardness', min: 0, max: 1, default: 0.7 },
+    },
+  },
+  {
+    id: 'electric-guitar',
+    name: 'Electric Guitar',
+    role: 'lead',
+    description:
+      'Overdriven electric guitar. Sustains far longer than the acoustic and thickens with drive. Riffs and lead lines.',
+    params: {
+      drive: { label: 'Drive', min: 0, max: 1, default: 0.45 },
+      tone: { label: 'Tone', min: 0, max: 1, default: 0.55 },
+      damping: { label: 'Damping', min: 0, max: 1, default: 0.2 },
+    },
+  },
+  {
+    id: 'harp',
+    name: 'Harp',
+    role: 'lead',
+    description: 'Soft plucked strings with a long shimmering decay. Glissandi and arpeggios.',
+    params: {
+      brightness: { label: 'Brightness', min: 0, max: 1, default: 0.45 },
+      damping: { label: 'Damping', min: 0, max: 1, default: 0.12 },
+    },
+  },
+
+  // --- Bowed strings ----------------------------------------------------------
+  {
+    id: 'strings',
+    name: 'String Ensemble',
+    role: 'pad',
+    description:
+      'Massed bowed strings. Slow swelling attack, wide warm body — a section rather than one player.',
+    params: {
+      ...ENVELOPE_PARAMS,
+      attack: { label: 'Attack', min: 0.05, max: 3, default: 0.45, unit: 's' },
+      release: { label: 'Release', min: 0.2, max: 8, default: 2.4, unit: 's' },
+      detune: { label: 'Ensemble width', min: 0, max: 50, default: 22, unit: 'cent' },
+      cutoff: { label: 'Cutoff', min: 200, max: 12000, default: 3200, unit: 'Hz' },
+    },
+  },
+  {
+    id: 'solo-violin',
+    name: 'Solo Violin',
+    role: 'lead',
+    description: 'A single bowed violin with vibrato. Expressive and forward — melodies, not chords.',
+    params: {
+      ...ENVELOPE_PARAMS,
+      attack: { label: 'Attack', min: 0.02, max: 1, default: 0.12, unit: 's' },
+      vibrato: { label: 'Vibrato', min: 0, max: 1, default: 0.4 },
+      brightness: { label: 'Brightness', min: 0, max: 1, default: 0.55 },
+    },
+  },
+
+  // --- Winds and brass --------------------------------------------------------
+  {
+    id: 'brass',
+    name: 'Brass Section',
+    role: 'lead',
+    description:
+      'Trumpets and trombones together. Blooms as it sustains and brightens the harder it is played. Stabs and fanfares.',
+    params: {
+      ...ENVELOPE_PARAMS,
+      attack: { label: 'Attack', min: 0.01, max: 0.5, default: 0.06, unit: 's' },
+      brightness: { label: 'Brightness', min: 0, max: 1, default: 0.6 },
+      drive: { label: 'Drive', min: 0, max: 1, default: 0.25 },
+    },
+  },
+  {
+    id: 'flute',
+    name: 'Flute',
+    role: 'lead',
+    description: 'Breathy wooden flute — near-pure tone with air noise on the attack. Sits above a pad.',
+    params: {
+      ...ENVELOPE_PARAMS,
+      attack: { label: 'Attack', min: 0.01, max: 0.6, default: 0.08, unit: 's' },
+      breath: { label: 'Breath', min: 0, max: 1, default: 0.3 },
+      vibrato: { label: 'Vibrato', min: 0, max: 1, default: 0.25 },
+    },
+  },
+
+  // --- Synths -----------------------------------------------------------------
+  {
+    id: 'super-saw',
+    name: 'Super Saw',
+    role: 'lead',
+    description: 'Stacked detuned sawtooths — the wide trance and festival lead. Deliberately unsubtle.',
+    params: {
+      ...ENVELOPE_PARAMS,
+      detune: { label: 'Detune', min: 0, max: 60, default: 30, unit: 'cent' },
+      cutoff: { label: 'Cutoff', min: 200, max: 16000, default: 6000, unit: 'Hz' },
+      resonance: { label: 'Resonance', min: 0, max: 16, default: 2 },
+    },
+  },
+  {
+    id: 'sub-bass',
+    name: 'Sub Bass',
+    role: 'bass',
+    description:
+      'Near-pure sine bass. Felt more than heard — put it under a bass line rather than using it as one.',
+    params: {
+      ...ENVELOPE_PARAMS,
+      attack: { label: 'Attack', min: 0.001, max: 0.3, default: 0.01, unit: 's' },
+      release: { label: 'Release', min: 0.05, max: 3, default: 0.4, unit: 's' },
+      drive: { label: 'Drive', min: 0, max: 1, default: 0.1 },
+    },
+  },
+  {
+    id: 'fm-bell',
+    name: 'FM Bell',
+    role: 'lead',
+    description: 'Metallic FM bell — inharmonic, glassy and long. Classic eighties digital tone.',
+    params: {
+      ...ENVELOPE_PARAMS,
+      decay: { label: 'Decay', min: 0.2, max: 8, default: 2.6, unit: 's' },
+      harmonicity: { label: 'Harmonicity', min: 0.5, max: 12, default: 3.5 },
+      brightness: { label: 'Brightness', min: 0, max: 1, default: 0.6 },
+    },
+  },
+  {
+    id: 'choir',
+    name: 'Choir Pad',
+    role: 'pad',
+    description: 'Wordless voices. Slow, breathy and vowel-shaped — softer and more human than a synth pad.',
+    params: {
+      ...ENVELOPE_PARAMS,
+      attack: { label: 'Attack', min: 0.1, max: 4, default: 0.9, unit: 's' },
+      release: { label: 'Release', min: 0.3, max: 8, default: 2.8, unit: 's' },
+      breath: { label: 'Breath', min: 0, max: 1, default: 0.25 },
+      vowel: { label: 'Vowel', min: 0, max: 1, default: 0.4 },
+    },
+  },
+
+  // --- Percussion --------------------------------------------------------------
+  {
+    id: 'electronic-kit',
+    name: 'Electronic Kit',
+    role: 'drums',
+    description:
+      'Analogue drum machine in the 808 tradition — long booming kick, thin snappy snare, metallic hats. Same General MIDI note map as the acoustic kit.',
+    params: {
+      tune: { label: 'Tune', min: -12, max: 12, default: 0, unit: 'st' },
+      decay: { label: 'Decay', min: 0.05, max: 3, default: 0.8, unit: 's' },
+      snap: { label: 'Snap', min: 0, max: 1, default: 0.4 },
+      drive: { label: 'Drive', min: 0, max: 1, default: 0.25 },
+    },
+  },
+  {
+    id: 'marimba',
+    name: 'Marimba',
+    role: 'lead',
+    description: 'Wooden tuned percussion. Warm, woody and short — ostinatos and playful melodies.',
+    params: {
+      decay: { label: 'Decay', min: 0.1, max: 3, default: 0.9, unit: 's' },
+      brightness: { label: 'Brightness', min: 0, max: 1, default: 0.4 },
+    },
+  },
 ]
 
 const PRESET_BY_ID = new Map(PRESETS.map((preset) => [preset.id, preset]))

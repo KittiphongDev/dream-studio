@@ -1,0 +1,71 @@
+.menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 180px;
+  padding: 4px 0;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  font-size: 12px;
+}
+
+.item {
+  display: block;
+  width: 100%;
+  padding: 5px 12px;
+  background: none;
+  border: none;
+  color: var(--text-hi);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.item:disabled {
+  color: var(--text-lo);
+  cursor: default;
+}
+
+.item:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.item.danger:hover:not(:disabled) {
+  background: var(--rec);
+}
+
+.separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--line);
+}
+
+.swatches {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 4px;
+}
+
+.swatch {
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatch:hover {
+  border-color: var(--text-hi);
+}
+
+.swatch:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}

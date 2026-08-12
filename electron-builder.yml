@@ -1,0 +1,66 @@
+appId: studio.dream.app
+productName: DreamStudio
+copyright: Copyright © 2026 Kittiphong
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - out/**/*
+  - package.json
+
+# The MCP bridge is launched by Claude Desktop as a separate process, so it has to
+# exist as a real file on disk rather than inside the asar archive.
+extraResources:
+  - from: resources/mcp-bridge.mjs
+    to: mcp-bridge.mjs
+
+# FFmpeg is an executable. Nothing can run a binary from inside an asar, so it is
+# unpacked — `export/audio.ts` rewrites the path to match. Forgetting either half is
+# the classic way conversion works in development and fails only once shipped.
+asarUnpack:
+  - '**/node_modules/ffmpeg-static/**'
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+
+# Both Windows targets produce a .exe, so they need distinct names — a shared
+# artifactName makes the second build silently overwrite the first, and you ship
+# whichever one happened to run last.
+nsis:
+  artifactName: ${productName}-${version}-Setup-${arch}.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: DreamStudio
+
+portable:
+  artifactName: ${productName}-${version}-Portable-${arch}.${ext}
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  category: public.app-category.music
+  # Required so macOS asks for microphone access rather than silently failing when
+  # recording lands.
+  extendInfo:
+    NSMicrophoneUsageDescription: DreamStudio needs the microphone to record audio tracks.
+
+linux:
+  target:
+    - AppImage
+  category: Audio
+
+# File association, so double-clicking a project opens it.
+fileAssociations:
+  - ext: dsong
+    name: DreamStudio Project
+    role: Editor

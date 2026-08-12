@@ -4,7 +4,21 @@ import { createSong, songSchema, type Song } from '../../shared/song'
 interface HistoryRecord extends HistoryEntry {
   /** The document as it stood immediately before this commit. */
   before: Song
+  /** Identifies a continuous gesture, so its steps fold into one entry. See
+   *  {@link SongStore.commit}. */
+  coalesceKey?: string
+  /** When the entry was written, as a monotonic clock reading. `at` is an ISO string
+   *  for display and is the wrong thing to measure elapsed time with. */
+  writtenAt: number
 }
+
+/**
+ * How long a gesture may pause before its next step counts as a separate edit.
+ *
+ * Long enough to survive a stutter mid-drag, short enough that letting go of a fader
+ * and grabbing it again reads as two changes — which is what an undo should step over.
+ */
+const COALESCE_WINDOW_MS = 700
 
 /** Bounded so a long session can't grow memory without limit. Each snapshot is a few
  *  tens of KB, so this is a handful of megabytes at worst. */
@@ -26,6 +40,14 @@ export class SongStore {
   private redoStack: HistoryRecord[] = []
   private listeners = new Set<SongListener>()
   private nextEntryId = 1
+  private revisionCount = 0
+
+  /** Bumped on every change. The project manager compares it against the revision it
+   *  last wrote to know whether there are unsaved edits — cheaper and more reliable
+   *  than diffing the document. */
+  get revision(): number {
+    return this.revisionCount
+  }
 
   constructor(initial: Song = createSong()) {
     this.song = songSchema.parse(initial)
@@ -51,8 +73,19 @@ export class SongStore {
    * edit is rejected at the door rather than reaching the audio engine.
    *
    * The label is user-facing: it appears in the activity feed and names the undo step.
+   *
+   * `coalesceKey` marks a commit as one step of a continuous gesture — dragging a
+   * fader, turning a knob. Consecutive commits sharing a key fold into the *first*
+   * entry rather than pushing new ones, so a drag is a single undo step instead of
+   * fifty, and the history holds one snapshot of the document instead of fifty. Only
+   * pass it for gestures whose intermediate values nobody would want to undo to.
    */
-  commit(label: string, source: CommitSource, mutate: (draft: Song) => void): Song {
+  commit(
+    label: string,
+    source: CommitSource,
+    mutate: (draft: Song) => void,
+    coalesceKey?: string,
+  ): Song {
     const before = this.song
     const draft = structuredClone(before) as Song
 
@@ -62,13 +95,31 @@ export class SongStore {
     // Throws on invalid input, leaving the store untouched.
     const next = songSchema.parse(draft)
 
-    this.undoStack.push({
-      id: `h${this.nextEntryId++}`,
-      label,
-      source,
-      at: next.updatedAt,
-      before,
-    })
+    const now = Date.now()
+    const previous = this.undoStack[this.undoStack.length - 1]
+    const continues =
+      coalesceKey !== undefined &&
+      previous !== undefined &&
+      previous.coalesceKey === coalesceKey &&
+      previous.source === source &&
+      now - previous.writtenAt < COALESCE_WINDOW_MS
+
+    if (continues) {
+      // Keep `before` — it is the state from the start of the gesture, which is where
+      // undo should land — and only move the entry's clock forward.
+      previous.at = next.updatedAt
+      previous.writtenAt = now
+    } else {
+      this.undoStack.push({
+        id: `h${this.nextEntryId++}`,
+        label,
+        source,
+        at: next.updatedAt,
+        before,
+        coalesceKey,
+        writtenAt: now,
+      })
+    }
     if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift()
 
     // Any new edit invalidates the redo branch, as in every editor.
@@ -137,6 +188,7 @@ export class SongStore {
   }
 
   private emit(): void {
+    this.revisionCount += 1
     const history = this.getHistory()
     for (const listener of this.listeners) listener(this.song, history)
   }

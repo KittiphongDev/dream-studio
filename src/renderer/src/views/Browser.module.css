@@ -1,0 +1,95 @@
+.browser {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--line);
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--text-lo);
+  flex: none;
+}
+
+.body {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  padding-bottom: 12px;
+}
+
+.hint {
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-lo);
+  border-bottom: 1px solid var(--line);
+}
+
+.group {
+  padding: 10px 10px 4px;
+  font-size: 11px;
+  color: var(--text-lo);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 10px;
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  color: var(--text-mid);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: grab;
+}
+
+.item:hover {
+  background: var(--bg-raised);
+  color: var(--text-hi);
+  border-left-color: var(--accent);
+}
+
+.item:active {
+  cursor: grabbing;
+}
+
+.item:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.itemName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Follows the pointer while dragging an instrument onto a track. */
+.ghost {
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--bg-control);
+  border: 1px solid var(--accent);
+  color: var(--text-hi);
+  font-size: 11px;
+  pointer-events: none;
+  transform: translate(8px, 8px);
+}

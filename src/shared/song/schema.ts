@@ -199,6 +199,19 @@ export const effectSchema = z.discriminatedUnion('type', [
     attack: z.number().min(0).max(1),
     release: z.number().min(0).max(1),
   }),
+  /**
+   * Fade in and out across the whole song.
+   *
+   * Unlike the others this is not a filter but a scheduled gain envelope, so it is
+   * anchored to song time rather than to each note. Times are in seconds because a
+   * fade is heard as a duration, not as a number of bars — it should not change
+   * length when the tempo does.
+   */
+  z.object({
+    type: z.literal('fade'),
+    fadeIn: z.number().min(0).max(60),
+    fadeOut: z.number().min(0).max(60),
+  }),
 ])
 
 export const instrumentSchema = z.object({
@@ -216,6 +229,15 @@ const trackBase = {
   /** Decibels. 0 is unity gain. */
   volume: z.number().min(-60).max(6),
   pan: z.number().min(-1).max(1),
+  /**
+   * Semitones applied to everything on the track at playback time.
+   *
+   * Distinct from a clip's own transpose, and applied on top of it: this is the track
+   * control a player reaches for ("put the bass down an octave"), while clip transpose
+   * belongs to one placement. Because it is applied when a note is triggered rather
+   * than written into the notes, changing it is free and never re-schedules anything.
+   */
+  transpose: z.number().int().min(-48).max(48).default(0),
   mute: z.boolean(),
   solo: z.boolean(),
   /** Index into the categorical track palette, not a raw color, so the whole
@@ -268,6 +290,9 @@ export const songSchema = z.object({
   key: keySchema,
   sections: z.array(sectionSchema),
   patterns: z.array(patternSchema),
+  /** How many bars the arrangement provides room for. Independent of where the last
+   *  clip happens to sit, so a project can be laid out before it is filled in. */
+  lengthBars: z.number().int().min(1).max(2048).default(64),
   /** Recorded and imported audio. The files sit in the project folder alongside this
    *  document; these entries are the index. */
   assets: z.array(audioAssetSchema),
