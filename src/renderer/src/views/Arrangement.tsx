@@ -13,7 +13,9 @@ import {
 
 import { edits } from '../state/edits'
 import { rafThrottle } from '../state/gesture'
+import type { Transport as TransportState } from '../state/useTransport'
 import { ColorSwatches, ContextMenu } from '../ui/ContextMenu'
+import { confirmDialog, promptDialog } from '../ui/Dialog'
 import { Icon, TRACK_PALETTE_SIZE, trackColor } from '../ui/Icon'
 import styles from './Arrangement.module.css'
 
@@ -58,9 +60,40 @@ const DEFAULT_ROW_HEIGHT = 60
  */
 export type ToolMode = 'select' | 'delete'
 
+/**
+ * The playhead, driven straight into the DOM.
+ *
+ * Rendering this from React state would re-render the entire arrangement — every
+ * instrument line, every track, every miniature note — on every animation frame, which
+ * starves Tone's scheduler on the same thread and drops notes. Writing one `style.left`
+ * costs nothing and touches no other element.
+ */
+function Playhead({
+  transport,
+  tickToX,
+  offset,
+}: {
+  transport: TransportState
+  tickToX: (ticks: number) => number
+  offset: number
+}): React.JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const move = (ticks: number): void => {
+      const element = ref.current
+      if (element) element.style.left = `${offset + tickToX(ticks)}px`
+    }
+    move(transport.getPosition())
+    return transport.subscribePosition(move)
+  }, [transport, tickToX, offset])
+
+  return <div ref={ref} className={styles.playhead} />
+}
+
 export interface ArrangementProps {
   song: Song
-  positionTicks: number
+  transport: TransportState
   onSeek: (tick: number) => void
   selectedClipId: string | null
   onSelectClip: (id: string) => void
@@ -92,7 +125,7 @@ export function setClipboardTrack(track: Track | null): void {
  */
 export function Arrangement({
   song,
-  positionTicks,
+  transport,
   onSeek,
   selectedClipId,
   onSelectClip,
@@ -398,7 +431,7 @@ export function Arrangement({
 
           <AddTrackRow empty={song.tracks.length === 0} />
 
-          <div className={styles.playhead} style={{ left: HEADER_WIDTH + tickToX(positionTicks) }} />
+          <Playhead transport={transport} tickToX={tickToX} offset={HEADER_WIDTH} />
         </div>
       </div>
 
@@ -411,8 +444,13 @@ export function Arrangement({
             {
               label: 'Rename…',
               onSelect: () => {
-                const name = prompt('Track name', menu.track.name)
-                if (name) void edits.renameTrack(menu.track.id, name)
+                void promptDialog({
+                  title: 'Rename instrument line',
+                  label: 'Name',
+                  initial: menu.track.name,
+                }).then((name) => {
+                  if (name) void edits.renameTrack(menu.track.id, name)
+                })
               },
             },
             { label: 'Duplicate', onSelect: () => void edits.duplicateTrack(menu.track.id) },
@@ -516,8 +554,13 @@ function ClipMenu({
         {
           label: 'Rename…',
           onSelect: () => {
-            const name = prompt('Track name', clipLabel(clip, song))
-            if (name) void edits.updateClip({ clipId: clip.id, name })
+            void promptDialog({
+              title: 'Rename track',
+              label: 'Name',
+              initial: clipLabel(clip, song),
+            }).then((name) => {
+              if (name) void edits.updateClip({ clipId: clip.id, name })
+            })
           },
         },
         { label: 'Duplicate', onSelect: () => void edits.duplicateClip(clip.id) },
@@ -748,9 +791,13 @@ function TrackRow({
               className={styles.toggle}
               title={`Delete ${track.name}`}
               onClick={() => {
-                if (confirm(`Delete "${track.name}" and everything on it?`)) {
-                  void edits.removeTrack(track.id)
-                }
+                void confirmDialog({
+                  title: `Delete "${track.name}"?`,
+                  body: 'The instrument line and every track on it will be removed. Ctrl+Z brings it back.',
+                  confirmLabel: 'Delete line',
+                }).then((ok) => {
+                  if (ok) void edits.removeTrack(track.id)
+                })
               }}
             >
               ✕

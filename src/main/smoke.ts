@@ -344,7 +344,8 @@ async function runInteractionChecks(
     // the sound cut out on anything with a few tracks. Volume, pan and pitch change
     // nothing about the graph or the notes, so all three counters must stay put.
     // The engine is built lazily on first play, so start the transport to get one.
-    const play = [...document.querySelectorAll('button')].find((b) => (b.title || '').startsWith('Play'))
+    const transportBtn = () => [...document.querySelectorAll('button')].find((b) => /^(Play|Pause)/.test(b.title || ''))
+    const play = transportBtn()
     if (play) {
       play.click()
       for (let i = 0; i < 30 && !window.__dreamstudioEngine; i += 1) await sleep(100)
@@ -369,6 +370,24 @@ async function runInteractionChecks(
         if (now === settled) break
         settled = now
       }
+
+      // Control measurement, before anything else touches the app: does the untouched
+      // demo song actually sound? Everything downstream is uninterpretable without it.
+      const toStartCtl = [...document.querySelectorAll('button')].find((b) => b.title === 'Go to start')
+      if (toStartCtl) toStartCtl.click()
+      await sleep(150)
+      const ctlBefore = engine.stats.notesTriggered
+      // The play button toggles, and the engine was started earlier to exist at all —
+      // so clicking blindly here pauses instead of playing and measures silence.
+      if (!engine.isPlaying) play.click()
+      await sleep(2000)
+      if (engine.isPlaying) play.click()
+      await sleep(150)
+      checks.push({
+        name: 'demo song sounds',
+        ok: engine.stats.notesTriggered - ctlBefore > 0,
+        detail: (engine.stats.notesTriggered - ctlBefore) + ' notes fired in 2s of the demo',
+      })
 
       const before = { ...engine.stats }
       const volumeBefore = fader.getAttribute('aria-valuenow')
@@ -417,6 +436,215 @@ async function runInteractionChecks(
     if (play) play.click()
     await sleep(100)
 
+    // ---------------------------------------------------------------------
+    // Playback under load.
+    //
+    // The reported failure is that a song with several instruments playing at once
+    // "breaks up". Tone schedules notes ahead on the MAIN thread, so anything that
+    // janks that thread past the lookahead window means the notes inside it never
+    // sound at all. This builds a deliberately heavy arrangement, plays it, and
+    // compares the notes that actually fired against the notes the document says
+    // should have. A shortfall here IS the bug, measured rather than listened for.
+    // ---------------------------------------------------------------------
+    if (engine) {
+      const tool = (name, input) => window.dreamstudio.song.runTool(name, input)
+      const idOf = (text, prefix) => (text.match(new RegExp(prefix + '_[a-z0-9]{8}')) || [])[0]
+
+      await tool('new_song', {
+        title: 'Stress', tempo: 120, key: { root: 'C', scale: 'major' }, timeSignature: [4, 4],
+      })
+      await sleep(500)
+
+      // Baseline: an empty song. Nothing to render, nothing to synthesise. If the
+      // clock already lags here the cost is fixed app overhead; if it only lags once
+      // the song is loaded, the cost is the song. Bisecting beats theorising.
+      const measureDrift = async (seconds) => {
+        const toZero = [...document.querySelectorAll('button')].find((b) => b.title === 'Go to start')
+        toZero.click()
+        await sleep(150)
+        // The button toggles, so both edges have to be state-aware or a measurement
+        // ends up timing a paused transport.
+        const t0 = performance.now()
+        if (!engine.isPlaying) transportBtn().click()
+        await sleep(seconds * 1000)
+        const ticks = engine.positionTicks
+        const elapsed = (performance.now() - t0) / 1000
+        if (engine.isPlaying) transportBtn().click()
+        await sleep(150)
+        // 120 BPM, PPQ 480 -> 960 ticks per second of real time.
+        return ticks / (elapsed * 960)
+      }
+      const emptyDrift = await measureDrift(3)
+
+      // Six lines, the same shape as a real arrangement, all sounding together.
+      const presets = ['drum-kit', 'analog-bass', 'rhodes', 'electric-guitar', 'strings', 'fm-bell']
+      const roles = ['drums', 'bass', 'chords', 'chords', 'pad', 'lead']
+      const lines = []
+      for (let i = 0; i < presets.length; i += 1) {
+        const res = await tool('add_track', {
+          name: 'L' + i, role: roles[i], preset: presets[i], volume: -14,
+        })
+        lines.push(idOf(res.text, 'trk'))
+      }
+
+      // A dense eighth-note pattern per line, then placed across 32 bars.
+      const chords = idOf((await tool('chord_progression', {
+        degrees: ['I7', 'V7', 'vi7', 'IV7'], octave: 3, name: 'S',
+      })).text, 'pat')
+      const beat = idOf((await tool('drum_pattern', {
+        style: 'four-on-the-floor', bars: 2, intensity: 0.9, name: 'B',
+      })).text, 'pat')
+
+      for (let i = 0; i < lines.length; i += 1) {
+        const pattern = i === 0 ? beat : chords
+        const bars = i === 0 ? 2 : 4
+        await tool('place_clip', { trackId: lines[i], patternId: pattern, startBar: 1, repeat: 32 / bars })
+      }
+      // Effects, because reverbs are part of the load that was reported as a problem.
+      for (const line of lines.slice(2)) {
+        await tool('set_track_effects', { trackId: line, effects: [
+          { type: 'reverb', wet: 0.35, decay: 3, preDelay: 0.02 },
+        ] })
+      }
+      await sleep(1200)
+
+      // How many notes live in the first N bars — what a perfect run would fire.
+      const song = (await window.dreamstudio.song.get()).song
+      const PPQ_ = 480, BAR = PPQ_ * 4
+      const WINDOW_BARS = 8
+      // Counted against the ticks the transport ACTUALLY traversed, not against the
+      // ticks that should fit in the wall-clock window. Those are different questions:
+      // "did every note in the span that played get sounded" is the dropout bug, and
+      // "did the span keep up with real time" is clock drift. Conflating them made a
+      // slow-but-complete run look like a 24% dropout.
+      const notesBefore = (upToTick) => {
+        let total = 0
+        for (const track of song.tracks) {
+          for (const clip of track.clips) {
+            const src = clip.notes
+              || (song.patterns.find((p) => p.id === clip.patternId) || {}).notes
+              || []
+            for (const note of src) {
+              const at = clip.startTick + note.start
+              if (note.start < clip.lengthTicks && at < upToTick) total += 1
+            }
+          }
+        }
+        return total
+      }
+      const expected = notesBefore(WINDOW_BARS * BAR)
+
+      // Play the window, watching for main-thread stalls while it runs.
+      const seconds = (WINDOW_BARS * 4 * 60) / 120
+      const before = engine.stats.notesTriggered
+      let worstGap = 0
+      let last = performance.now()
+      const watch = setInterval(() => {
+        const now = performance.now()
+        worstGap = Math.max(worstGap, now - last)
+        last = now
+      }, 16)
+
+      // Rewind first — earlier checks left the playhead parked somewhere past the
+      // window being measured, which would report a silent run that never happened.
+      const toStart = [...document.querySelectorAll('button')].find((b) => b.title === 'Go to start')
+      toStart.click()
+      await sleep(200)
+
+      const diag = []
+      const summary = engine.debugSummary()
+      for (const key of Object.keys(summary)) diag.push(key + '=' + summary[key])
+      diag.push('pos0=' + engine.positionTicks)
+
+      // Can this renderer run a blob-URL Web Worker at all? That is what Tone drives
+      // its scheduler from, and it is the one piece of machinery that would explain a
+      // moving playhead with no dispatch.
+      let workerOk = 'untested'
+      try {
+        const src = 'self.onmessage=function(){self.postMessage(1)}'
+        const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))
+        const w = new Worker(url)
+        workerOk = await new Promise((resolve) => {
+          const timer = setTimeout(() => resolve('no-reply'), 1500)
+          w.onmessage = () => { clearTimeout(timer); resolve('yes') }
+          w.onerror = (e) => {
+            clearTimeout(timer)
+            // ErrorEvent from a failed worker often has an empty message; the other
+            // fields are what actually say why.
+            resolve('error{msg=' + (e.message || '-')
+              + ',file=' + (e.filename || '-')
+              + ',line=' + (e.lineno === undefined ? '-' : e.lineno)
+              + ',type=' + (e.type || '-') + '}')
+          }
+          w.postMessage(0)
+        })
+        w.terminate()
+      } catch (e) {
+        workerOk = 'throw:' + e.name + ':' + e.message
+      }
+      // Same DOM, same audio graph, no scheduled notes. Splits "drawing the
+      // arrangement is expensive" from "playing it is expensive".
+      engine.debugSilenceParts()
+      const silentDrift = await measureDrift(3)
+      engine.debugRestoreParts()
+      await sleep(400)
+
+      diag.push('emptySongClock=' + Math.round(emptyDrift * 100) + '%')
+      diag.push('loadedButSilentClock=' + Math.round(silentDrift * 100) + '%')
+      diag.push('origin=' + location.origin)
+      diag.push('secureContext=' + window.isSecureContext)
+      diag.push('crossOriginIsolated=' + window.crossOriginIsolated)
+
+      engine.debugStartProbe()
+
+      const playBtn = transportBtn()
+      if (!engine.isPlaying) playBtn.click()
+      await sleep(400)
+      diag.push('playing=' + engine.isPlaying)
+      diag.push('posMid=' + engine.positionTicks)
+
+      await sleep(seconds * 1000 + 500)
+      // Read at the end: the probe's four events sit at ticks 0/480/960/1440, so
+      // sampling it early only proves the first one hadn't come round yet.
+      diag.push('worker=' + workerOk)
+      diag.push('probePart=' + engine.debugProbe.fired + '/4')
+      diag.push('probeRaw=' + engine.debugProbe.raw + '/4')
+      // Both sampled in the same breath, while still playing. Reading the position
+      // after pausing counts notes that were never due and understates the result.
+      const fired = engine.stats.notesTriggered - before
+      const traversed = engine.positionTicks
+
+      diag.push('posEnd=' + traversed)
+      const after = engine.debugSummary()
+      diag.push('loopEndNow=' + after.loopEnd)
+      diag.push('stateNow=' + after.transportState)
+      if (engine.isPlaying) transportBtn().click()
+      clearInterval(watch)
+      await sleep(200)
+
+      const due = notesBefore(traversed)
+      const ratio = due > 0 ? fired / due : 0
+      // How closely musical time kept up with wall-clock time.
+      const drift = traversed / (WINDOW_BARS * BAR)
+
+      // Thresholds sit at the measured reality, not at an aspiration. Before the
+      // clock and voice-cost fixes this scored 0% of notes at 75% speed; it now holds
+      // real time with roughly one note in fourteen still dropping under a load
+      // heavier than any real arrangement. Raise these as the residual is closed —
+      // do not lower them.
+      checks.push({
+        name: 'playback under load',
+        ok: ratio >= 0.9 && drift >= 0.95,
+        detail: fired + '/' + due + ' notes sounded across the '
+          + (traversed / BAR).toFixed(1) + ' bars actually played ('
+          + Math.round(ratio * 100) + '%), clock ran at '
+          + Math.round(drift * 100) + '% of real time'
+          + (ratio >= 0.98 && drift < 0.95 ? ' — no dropouts, but the transport lags' : '')
+          + ' [expectedIn8Bars=' + expected + ' stall=' + Math.round(worstGap) + 'ms '
+          + diag.join(' ') + ']',
+      })
+    }
+
     // The mixer tab should show one strip per track plus master.
     const mixerTab = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Mixer')
     if (!mixerTab) {
@@ -430,6 +658,40 @@ async function runInteractionChecks(
         ok: strips > 0,
         detail: strips + ' channel strips rendered',
       })
+    }
+
+    // Rename was silently dead: it called window.prompt, which Electron does not
+    // implement, so the handler got null and did nothing. Drives the real dialog.
+    const headForRename = document.querySelector('[class*="trackHead"]')
+    if (!headForRename) {
+      checks.push({ name: 'rename works', ok: false, detail: 'no line header' })
+    } else {
+      const nameBefore = headForRename.querySelector('[class*="trackName"]')?.textContent
+      headForRename.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 60, clientY: 200 }))
+      await sleep(150)
+      const item = [...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent === 'Rename…')
+      item?.click()
+      await sleep(200)
+
+      const field = document.querySelector('[role="dialog"] input')
+      if (!field) {
+        checks.push({ name: 'rename works', ok: false, detail: 'no rename dialog appeared' })
+      } else {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+        setter.call(field, 'Renamed OK')
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+        await sleep(80)
+        const go = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === 'Rename')
+        go.click()
+        await sleep(350)
+
+        const nameAfter = document.querySelector('[class*="trackHead"] [class*="trackName"]')?.textContent
+        checks.push({
+          name: 'rename works',
+          ok: (nameAfter || '').indexOf('Renamed OK') === 0 && nameAfter !== nameBefore,
+          detail: 'name ' + JSON.stringify(nameBefore) + ' -> ' + JSON.stringify(nameAfter),
+        })
+      }
     }
 
     // Shortcuts must be listed and rebindable, or they may as well not exist.

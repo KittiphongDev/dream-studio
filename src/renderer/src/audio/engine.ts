@@ -5,6 +5,7 @@ import {
   isMidiTrack,
   resolveClipNotes,
   songLengthTicks,
+  ticksPerBar,
   ticksToSeconds,
   type MidiTrack,
   type Song,
@@ -89,7 +90,21 @@ export class AudioEngine {
    * and doesn't look wrong on screen — it just starves the audio thread until the
    * sound cuts out. A counter is the only cheap way to prove it isn't happening.
    */
-  readonly stats = { voiceRebuilds: 0, effectRebuilds: 0, reschedules: 0 }
+  readonly stats = {
+    voiceRebuilds: 0,
+    effectRebuilds: 0,
+    reschedules: 0,
+    /**
+     * Note callbacks the transport has actually fired.
+     *
+     * Tone schedules ahead on the *main thread*. If React janks that thread for longer
+     * than the lookahead, the scheduler misses its window and the notes in it never
+     * sound — silently. Comparing this against the notes the document says should have
+     * played in a span of time is the only direct measurement of "the audio is
+     * breaking up" that doesn't involve listening to it.
+     */
+    notesTriggered: 0,
+  }
 
   constructor() {
     this.limiter = new Tone.Limiter(-1).toDestination()
@@ -109,7 +124,69 @@ export class AudioEngine {
   async start(): Promise<void> {
     if (this.started) return
     await Tone.start()
+    await AudioEngine.ensureWorkingClock()
     this.started = true
+  }
+
+  /**
+   * Make sure Tone's scheduler has a clock that actually ticks.
+   *
+   * Tone drives note dispatch from a Ticker backed by a Web Worker built from a
+   * `blob:` URL. In a packaged Electron app the renderer is loaded from `file://`,
+   * which is an opaque origin, and constructing that worker fails. Tone does not
+   * recover: the Ticker never fires, so no scheduled event is ever dispatched.
+   *
+   * The failure is silent and deeply confusing, because `Transport.ticks` is derived
+   * from the audio context's own clock rather than from the Ticker — so the playhead
+   * sweeps across the arrangement at exactly the right tempo while nothing plays. It
+   * also only reproduces in a built app; under `npm run dev` the renderer is served
+   * over http, where the worker constructs fine.
+   *
+   * Falling back to the timeout-driven clock costs some immunity to main-thread jank,
+   * which the wider lookahead buys back.
+   */
+  private static async ensureWorkingClock(): Promise<void> {
+    // `getContext` is typed as the base class, which has no clock settings — only the
+    // realtime `Context` does, and an offline render legitimately has neither.
+    const context = Tone.getContext()
+    if (!(context instanceof Tone.Context)) return
+    if (context.clockSource !== 'worker') return
+
+    let usable = false
+    try {
+      const url = URL.createObjectURL(
+        new Blob(['self.onmessage=function(){self.postMessage(1)}'], { type: 'text/javascript' }),
+      )
+      const worker = new Worker(url)
+      usable = await new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => resolve(false), 1000)
+        worker.onmessage = (): void => {
+          clearTimeout(timer)
+          resolve(true)
+        }
+        worker.onerror = (): void => {
+          clearTimeout(timer)
+          resolve(false)
+        }
+        worker.postMessage(0)
+      })
+      worker.terminate()
+      URL.revokeObjectURL(url)
+    } catch {
+      usable = false
+    }
+
+    if (!usable) {
+      context.clockSource = 'timeout'
+      // Half a second of runway. The timeout clock shares this thread with React, and
+      // a stall longer than the lookahead is a dropped note — measured stalls reach
+      // ~170ms, so 200ms left no margin at all. The cost is half a second of latency
+      // between pressing play and hearing sound, which for a sequencer nobody notices;
+      // it would matter only for live playing, which this does not yet do.
+      context.lookAhead = 0.5
+      context.updateInterval = 0.05
+      console.warn('Web Workers unavailable; Tone is using its timeout clock.')
+    }
   }
 
   get isStarted(): boolean {
@@ -123,6 +200,83 @@ export class AudioEngine {
 
   get isPlaying(): boolean {
     return Tone.getTransport().state === 'started'
+  }
+
+  /** What the engine currently holds, for the smoke test to assert against. Reading
+   *  the private graph is the only way to tell "scheduled nothing" apart from
+   *  "scheduled correctly but never fired". */
+  /**
+   * Diagnostic: schedule a bare Part with nothing of ours in it.
+   *
+   * Distinguishes "Tone cannot fire scheduled events in this environment" from "our
+   * events are built wrong", which is otherwise guesswork.
+   */
+  debugProbe = { fired: 0, raw: 0, part: null as Tone.Part | null }
+
+  debugStartProbe(): void {
+    this.debugProbe.part?.dispose()
+    this.debugProbe.fired = 0
+    this.debugProbe.raw = 0
+
+    const part = new Tone.Part(() => {
+      this.debugProbe.fired += 1
+    }, [{ time: '0i' }, { time: '480i' }, { time: '960i' }, { time: '1440i' }])
+    part.start(0)
+    this.debugProbe.part = part
+
+    // Straight onto the transport, bypassing Part entirely. Tells apart "Part is not
+    // handing its events to the transport" from "the transport is not dispatching".
+    const transport = Tone.getTransport()
+    for (const at of ['0i', '480i', '960i', '1440i']) {
+      transport.schedule(() => {
+        this.debugProbe.raw += 1
+      }, at)
+    }
+  }
+
+  /** Drop every scheduled note while leaving the DOM and the graph untouched, so a
+   *  measurement can tell rendering cost apart from synthesis cost. */
+  debugSilenceParts(): void {
+    for (const chain of this.chains.values()) {
+      chain.part?.dispose()
+      chain.part = null
+      // Cleared so the next setSong sees a changed signature and schedules again.
+      chain.notesSignature = ''
+    }
+  }
+
+  debugRestoreParts(): void {
+    if (this.song) this.setSong(this.song)
+  }
+
+  debugSummary(): Record<string, string | number> {
+    let parts = 0
+    let events = 0
+    const states: string[] = []
+    for (const chain of this.chains.values()) {
+      if (chain.part) {
+        parts += 1
+        events += chain.part.length
+        states.push(chain.part.state)
+      }
+    }
+    const transport = Tone.getTransport()
+    const context = Tone.getContext()
+    return {
+      chains: this.chains.size,
+      parts,
+      events,
+      partStates: states.join(','),
+      loopEnd: String(transport.loopEnd),
+      loop: String(transport.loop),
+      transportState: transport.state,
+      contextState: Tone.getContext().state,
+      clockSource: context instanceof Tone.Context ? String(context.clockSource) : 'n/a',
+      lookAhead: Number(context.lookAhead),
+      updateInterval: context instanceof Tone.Context ? context.updateInterval : -1,
+      ppq: transport.PPQ,
+      bpm: transport.bpm.value,
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -335,6 +489,7 @@ export class AudioEngine {
     const part = new Tone.Part<ScheduledNote>((time, event) => {
       // Transpose is read from the chain here rather than folded into `event.pitch`
       // above, so changing a track's pitch never invalidates the schedule.
+      this.stats.notesTriggered += 1
       const pitch = event.pitch + chain.transpose
       if (pitch < 0 || pitch > 127) return
       chain.voice.trigger(pitch, event.duration, time, event.velocity)
@@ -418,10 +573,21 @@ export class AudioEngine {
     this.cut.gain.linearRampToValueAtTime(1, now + 0.01)
 
     if (this.song) {
-      const end = songLengthTicks(this.song)
-      transport.loopStart = 0
-      transport.loopEnd = `${end}i`
-      transport.loop = this.loopEnabled
+      // A song with nothing arranged in it has zero content length, and a loop from 0
+      // to 0 pins the transport at the start: press play on a new project and the
+      // playhead simply never moves. Fall back to the room the arrangement provides,
+      // and refuse to loop at all if even that is empty.
+      const content = songLengthTicks(this.song)
+      const room = this.song.lengthBars * ticksPerBar(this.song.timeSignature)
+      const end = content > 0 ? content : room
+
+      if (end > 0) {
+        transport.loopStart = 0
+        transport.loopEnd = `${end}i`
+        transport.loop = this.loopEnabled
+      } else {
+        transport.loop = false
+      }
     }
 
     transport.start()

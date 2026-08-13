@@ -125,8 +125,42 @@ export interface TransportProps {
   transport: TransportState
 }
 
+/**
+ * The bar:beat:tick readout.
+ *
+ * Its own component, subscribing to the transport directly, so sixty updates a second
+ * repaint one `<span>` instead of re-rendering the whole application — which would
+ * starve the audio scheduler sharing this thread.
+ */
+function PositionReadout({
+  song,
+  transport,
+  playing,
+}: {
+  song: Song
+  transport: TransportState
+  playing: boolean
+}): React.JSX.Element {
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    const write = (ticks: number): void => {
+      const element = ref.current
+      if (element) element.textContent = formatCounter(ticks, song)
+    }
+    write(transport.getPosition())
+    return transport.subscribePosition(write)
+  }, [transport, song])
+
+  return (
+    <span ref={ref} className={`${styles.value} ${playing ? styles.playing : ''}`}>
+      {formatCounter(transport.getPosition(), song)}
+    </span>
+  )
+}
+
 export function Transport({ song, transport }: TransportProps): React.JSX.Element {
-  const { playing, positionTicks, toggle, stop } = transport
+  const { playing, toggle, stop } = transport
 
 
   return (
@@ -209,9 +243,7 @@ export function Transport({ song, transport }: TransportProps): React.JSX.Elemen
 
       <div className={styles.readout}>
         <span className={styles.label}>Position</span>
-        <span className={`${styles.value} ${playing ? styles.playing : ''}`}>
-          {formatCounter(positionTicks, song)}
-        </span>
+        <PositionReadout song={song} transport={transport} playing={playing} />
       </div>
 
       <div className={styles.readout}>

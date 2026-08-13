@@ -1,6 +1,7 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } from 'electron'
 import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import type { AssistantEvent } from '../shared/assistant'
 import { IPC, type SongSnapshot } from '../shared/ipc'
@@ -21,6 +22,63 @@ const store = new SongStore(demoSong())
 const assistant = new Assistant(store)
 const mcp = new McpBridge(store)
 const project = new ProjectManager(store)
+
+/**
+ * The scheme the built renderer is served from.
+ *
+ * Not `file://`, and this is load-bearing rather than tidiness. A `file://` document
+ * has an opaque origin, and two things the app depends on refuse to work there:
+ *
+ *   - **Blob-URL Web Workers fail to construct.** Tone.js drives its note scheduler
+ *     from one, and when it cannot start, no scheduled event is ever dispatched — while
+ *     `Transport.ticks`, which is derived from the audio clock instead, keeps advancing.
+ *     The result is a playhead sweeping across a silent arrangement, with no error.
+ *   - **`getUserMedia` requires a secure context**, so microphone recording is
+ *     unavailable.
+ *
+ * Registering a standard, secure scheme fixes both at the root, and costs one handler.
+ */
+const APP_SCHEME = 'dreamstudio'
+
+/**
+ * Stop Chromium slowing this renderer down when it decides nobody is watching.
+ *
+ * `backgroundThrottling: false` on the window covers one of three separate mechanisms.
+ * The process can still be de-prioritised as a whole, and a window judged occluded —
+ * merely covered by another app — has its timers clamped regardless of the window
+ * setting. Tone's note scheduler is a timer, so any of the three makes playback drag
+ * and stutter without a single error anywhere.
+ *
+ * These must be set before the app is ready, which is why they sit at module scope.
+ */
+app.commandLine.appendSwitch('disable-background-timer-throttling')
+app.commandLine.appendSwitch('disable-renderer-backgrounding')
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: APP_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true },
+  },
+])
+
+/** Serve the built renderer, refusing anything that climbs out of its directory. */
+function serveRenderer(): void {
+  const root = join(__dirname, '../renderer')
+
+  protocol.handle(APP_SCHEME, async (request) => {
+    const { pathname } = new URL(request.url)
+    const relative = decodeURIComponent(pathname).replace(/^\/+/, '') || 'index.html'
+    const target = join(root, relative)
+
+    // `join` collapses `..`, so comparing against the root afterwards is what actually
+    // stops a crafted URL reading arbitrary files off disk.
+    if (target !== root && !target.startsWith(root + sep)) {
+      return new Response('Forbidden', { status: 403 })
+    }
+    return net.fetch(pathToFileURL(target).toString())
+  })
+}
 
 /** The window commands and dialogs belong to. */
 function activeWindow(): BrowserWindow | null {
@@ -119,6 +177,18 @@ function createWindow(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      /**
+       * Chromium throttles timers in a window it thinks nobody is looking at — once a
+       * second, or not at all. Tone schedules every note from a timer on this thread,
+       * so with throttling on, the moment the window is unfocused, occluded by another
+       * app, or merely judged idle, the scheduler stops handing notes to the audio
+       * clock and playback falls silent while the playhead keeps moving.
+       *
+       * Any app that makes sound has to turn this off. The cost is that a backgrounded
+       * DreamStudio keeps its timers running; the alternative is a DAW that stops
+       * playing when you look at something else.
+       */
+      backgroundThrottling: false,
     },
   })
 
@@ -158,7 +228,7 @@ function createWindow(): BrowserWindow {
   if (devServerUrl) {
     void window.loadURL(devServerUrl)
   } else {
-    void window.loadFile(join(__dirname, '../renderer/index.html'))
+    void window.loadURL(`${APP_SCHEME}://bundle/index.html`)
   }
 
   return window
@@ -272,6 +342,7 @@ function registerIpc(): void {
 }
 
 void app.whenReady().then(() => {
+  serveRenderer()
   registerIpc()
   const window = createWindow()
 

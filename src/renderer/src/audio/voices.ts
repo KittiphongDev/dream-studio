@@ -223,7 +223,7 @@ function createRhodes(p: Record<string, number>): InstrumentVoice {
     envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
     modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0.05, release: 0.4 },
   })
-  synth.maxPolyphony = 16
+  synth.maxPolyphony = 8
   return new PitchedVoice(synth, synth, () => synth.releaseAll())
 }
 
@@ -233,7 +233,7 @@ function createWarmPad(p: Record<string, number>): InstrumentVoice {
     oscillator: { type: 'fatsawtooth', count: 3, spread: p.detune },
     envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
   })
-  synth.maxPolyphony = 12
+  synth.maxPolyphony = 8
   synth.connect(filter)
   return new PitchedVoice(filter, synth, () => synth.releaseAll(), [])
 }
@@ -302,7 +302,9 @@ function createGrandPiano(p: Record<string, number>): InstrumentVoice {
     envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
     modulationEnvelope: { attack: 0.001, decay: 0.6, sustain: 0.02, release: 0.4 },
   })
-  synth.maxPolyphony = 24
+  // Ten voices is a two-handed chord with the sustain pedal down. Twenty-four was
+  // headroom nothing ever used, and unused voices still cost allocation.
+  synth.maxPolyphony = 10
   synth.connect(filter)
   return new PitchedVoice(filter, synth, () => synth.releaseAll(), [])
 }
@@ -321,7 +323,7 @@ function createElectricOrgan(p: Record<string, number>): InstrumentVoice {
       release: 0.12,
     },
   })
-  synth.maxPolyphony = 16
+  synth.maxPolyphony = 8
   synth.connect(distortion)
   distortion.connect(tremolo)
   return new PitchedVoice(tremolo, synth, () => synth.releaseAll(), [distortion])
@@ -336,7 +338,7 @@ function createCelesta(p: Record<string, number>): InstrumentVoice {
     envelope: { attack: 0.001, decay: p.decay, sustain: 0, release: p.decay * 0.5 },
     modulationEnvelope: { attack: 0.001, decay: 0.25, sustain: 0, release: 0.2 },
   })
-  synth.maxPolyphony = 12
+  synth.maxPolyphony = 8
   return new PitchedVoice(synth, synth, () => synth.releaseAll())
 }
 
@@ -433,11 +435,14 @@ function createHarp(p: Record<string, number>): InstrumentVoice {
 
 function createStrings(p: Record<string, number>): InstrumentVoice {
   const filter = new Tone.Filter(p.cutoff, 'lowpass')
+  // Three detuned saws, not five. Every extra oscillator is multiplied by the
+  // polyphony and paid for on the main thread each time a voice is allocated; past
+  // three the ensemble widens very little and the cost keeps climbing.
   const synth = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'fatsawtooth', count: 5, spread: p.detune },
+    oscillator: { type: 'fatsawtooth', count: 3, spread: p.detune },
     envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
   })
-  synth.maxPolyphony = 16
+  synth.maxPolyphony = 8
   synth.connect(filter)
   return new PitchedVoice(filter, synth, () => synth.releaseAll(), [])
 }
@@ -525,10 +530,10 @@ function createFlute(p: Record<string, number>): InstrumentVoice {
 function createSuperSaw(p: Record<string, number>): InstrumentVoice {
   const filter = new Tone.Filter({ frequency: p.cutoff, type: 'lowpass', Q: p.resonance })
   const synth = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'fatsawtooth', count: 7, spread: p.detune },
+    oscillator: { type: 'fatsawtooth', count: 4, spread: p.detune },
     envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
   })
-  synth.maxPolyphony = 10
+  synth.maxPolyphony = 8
   synth.connect(filter)
   return new PitchedVoice(filter, synth, () => synth.releaseAll(), [])
 }
@@ -553,7 +558,7 @@ function createFmBell(p: Record<string, number>): InstrumentVoice {
     envelope: { attack: 0.002, decay: p.decay, sustain: 0, release: p.decay * 0.6 },
     modulationEnvelope: { attack: 0.002, decay: 0.4, sustain: 0, release: 0.3 },
   })
-  synth.maxPolyphony = 12
+  synth.maxPolyphony = 8
   return new PitchedVoice(synth, synth, () => synth.releaseAll())
 }
 
@@ -568,7 +573,7 @@ function createChoir(p: Record<string, number>): InstrumentVoice {
     oscillator: { type: 'fatsawtooth', count: 4, spread: 18 },
     envelope: { attack: p.attack, decay: p.decay, sustain: p.sustain, release: p.release },
   })
-  synth.maxPolyphony = 12
+  synth.maxPolyphony = 8
 
   synth.connect(first)
   synth.connect(second)

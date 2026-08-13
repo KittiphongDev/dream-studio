@@ -8,8 +8,16 @@ export interface Transport {
   playing: boolean
   looping: boolean
   setLooping: (looping: boolean) => void
-  /** Playhead position in document ticks. */
-  positionTicks: number
+  /**
+   * Playhead position in ticks, read on demand.
+   *
+   * Deliberately NOT React state. Tone's scheduler shares the main thread with React,
+   * so re-rendering the arrangement sixty times a second starves it and notes stop
+   * being dispatched — the playhead glides on while the music drops out. Components
+   * that display the position subscribe and update only themselves.
+   */
+  getPosition: () => number
+  subscribePosition: (listener: (ticks: number) => void) => () => void
   /** Whether the audio context has been unlocked by a user gesture yet. */
   ready: boolean
   toggle: () => Promise<void>
@@ -34,7 +42,25 @@ export function useTransport(song: Song | null): Transport {
 
   const [playing, setPlaying] = useState(false)
   const [ready, setReady] = useState(false)
-  const [positionTicks, setPositionTicks] = useState(0)
+
+  // The playhead, kept outside React entirely. See `Transport.getPosition`.
+  const positionRef = useRef(0)
+  const listenersRef = useRef(new Set<(ticks: number) => void>())
+
+  const emitPosition = useCallback((ticks: number) => {
+    positionRef.current = ticks
+    for (const listener of listenersRef.current) listener(ticks)
+  }, [])
+
+  const getPosition = useCallback(() => positionRef.current, [])
+
+  const subscribePosition = useCallback((listener: (ticks: number) => void) => {
+    listenersRef.current.add(listener)
+    return () => {
+      listenersRef.current.delete(listener)
+    }
+  }, [])
+
   // Looping on by default: while writing an eight-bar idea you almost always want it
   // to come round again rather than stopping.
   const [looping, setLoopingState] = useState(true)
@@ -56,14 +82,14 @@ export function useTransport(song: Song | null): Transport {
     const engine = engineRef.current
     if (!engine) return
 
-    setPositionTicks(engine.positionTicks)
+    emitPosition(engine.positionTicks)
 
     if (engine.isPlaying) {
       frameRef.current = requestAnimationFrame(followPlayhead)
     } else {
       setPlaying(false)
     }
-  }, [])
+  }, [emitPosition])
 
   const toggle = useCallback(async () => {
     if (!song) return
@@ -98,18 +124,21 @@ export function useTransport(song: Song | null): Transport {
     engineRef.current?.stop()
     cancelAnimationFrame(frameRef.current)
     setPlaying(false)
-    setPositionTicks(0)
-  }, [])
+    emitPosition(0)
+  }, [emitPosition])
 
-  const seek = useCallback((tick: number) => {
-    engineRef.current?.seek(tick)
-    setPositionTicks(tick)
-  }, [])
+  const seek = useCallback(
+    (tick: number) => {
+      engineRef.current?.seek(tick)
+      emitPosition(tick)
+    },
+    [emitPosition],
+  )
 
   const setLooping = useCallback((next: boolean) => {
     setLoopingState(next)
     engineRef.current?.setLoop(next)
   }, [])
 
-  return { playing, looping, setLooping, positionTicks, ready, toggle, stop, seek }
+  return { playing, looping, setLooping, getPosition, subscribePosition, ready, toggle, stop, seek }
 }

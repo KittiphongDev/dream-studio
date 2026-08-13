@@ -11,6 +11,7 @@ import {
 
 import { edits } from '../state/edits'
 import { shortcutFor, useShortcuts } from '../state/shortcuts'
+import { DialogHost } from '../ui/Dialog'
 import { useSong } from '../state/useSong'
 import { useTransport } from '../state/useTransport'
 import { Arrangement, type ToolMode } from './Arrangement'
@@ -322,6 +323,7 @@ export function AppShell(): React.JSX.Element {
 
   return (
     <div className={styles.shell}>
+      <DialogHost />
       <TitleBar />
 
       <Transport song={song} transport={transport} />
@@ -332,7 +334,7 @@ export function AppShell(): React.JSX.Element {
         <div className={styles.workspace}>
           <Arrangement
             song={song}
-            positionTicks={transport.positionTicks}
+            transport={transport}
             onSeek={transport.seek}
             selectedClipId={selectedClipId}
             onSelectClip={setSelectedClipId}

@@ -145,6 +145,10 @@
 .track {
   display: flex;
   border-bottom: 1px solid var(--line);
+  /* Gives each row a stacking context above the playhead, which is a later sibling
+     and would otherwise paint over it purely by document order. */
+  position: relative;
+  z-index: 1;
 }
 
 /* The row being dragged to a new position. Kept faint but visible rather than hidden,
@@ -607,6 +611,9 @@
 
 /* --- Playhead --------------------------------------------------------------- */
 
+/* Behind the tracks, not across them.
+   Drawn on top, the playhead and its glow sat over the very notes it was pointing at.
+   The lanes are translucent, so it still reads clearly from underneath. */
 .playhead {
   position: absolute;
   top: 0;
@@ -614,7 +621,7 @@
   width: 1px;
   background: var(--accent);
   pointer-events: none;
-  z-index: 5;
+  z-index: 0;
   box-shadow: 0 0 5px rgba(76, 141, 255, 0.45);
 }
 
