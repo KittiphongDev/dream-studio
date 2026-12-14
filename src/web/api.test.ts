@@ -25,15 +25,17 @@ describe('web demo start', () => {
   beforeEach(() => vi.stubGlobal('localStorage', fakeStorage()))
   afterEach(() => vi.unstubAllGlobals())
 
-  it('opens on an empty song on a first visit', async () => {
+  it('opens on the demo without its bass line on a first visit', async () => {
     const { api } = createWebApi()
-    expect((await api.song.get()).song.tracks).toHaveLength(0)
+    const names = (await api.song.get()).song.tracks.map((track) => track.name)
+    expect(names).toEqual(['Drums', 'Rhodes', 'Pad'])
   })
 
-  it('drops an untouched demo song left by an older version', async () => {
+  it('swaps an untouched full demo left by an older version for the one without bass', async () => {
     localStorage.setItem(SONG_KEY, JSON.stringify(demoSong()))
     const { api } = createWebApi()
-    expect((await api.song.get()).song.tracks).toHaveLength(0)
+    const names = (await api.song.get()).song.tracks.map((track) => track.name)
+    expect(names).toEqual(['Drums', 'Rhodes', 'Pad'])
   })
 
   it('keeps the visitor’s own autosaved work', async () => {

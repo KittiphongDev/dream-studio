@@ -158,9 +158,25 @@ function fingerprint(song: unknown): string {
 }
 
 /**
- * True when `song` is the demo exactly as `demoSong()` builds it, with nothing changed.
- * The web build used to open on the demo and autosave it, so a visitor's browser can
- * still hold an untouched copy; that copy is not their work and can be dropped.
+ * The demo the web build opens on: the same song without its bass line, so a visitor
+ * starts from drums, Rhodes and pad and adds the low end themselves.
+ */
+export function webDemoSong(): Song {
+  const song = demoSong()
+  const tracks = song.tracks.filter((track) => track.role !== 'bass')
+  const used = new Set(
+    tracks.flatMap((track) =>
+      track.kind === 'midi' ? track.clips.map((clip) => clip.patternId) : [],
+    ),
+  )
+  return { ...song, tracks, patterns: song.patterns.filter((pattern) => used.has(pattern.id)) }
+}
+
+/**
+ * True when `song` is the full demo exactly as `demoSong()` builds it, bass included,
+ * with nothing changed. The web build used to open on that and autosave it, so a
+ * visitor's browser can still hold an untouched copy; it is not their work, and the
+ * web demo can replace it with `webDemoSong()`.
  */
 export function isUntouchedDemo(song: unknown): boolean {
   return fingerprint(song) === fingerprint(demoSong())

@@ -16,7 +16,7 @@ which is a slot machine rather than a studio.
 The web demo runs the same studio as the desktop app. The song store, the tool layer and
 the assistant normally live in Electron's main process; in the browser they run in the
 page behind the same API (`src/web`). Paste your own Anthropic API key to use the
-assistant (it stays in your browser). It opens on an empty song. Projects save as downloads, your work autosaves
+assistant (it stays in your browser). It opens on the demo song without its bass line. Projects save as downloads, your work autosaves
 between visits, and audio exports as WAV. The MCP bridge to Claude Desktop needs the
 desktop app.
 
@@ -43,7 +43,7 @@ This is early. What follows is accurate rather than aspirational.
 | Recording, audio import | Not started |
 | Accounts and auto-update | Not started |
 
-Run the desktop app and press play: the demo song is an eight-bar lo-fi loop in F minor and it plays.
+Run it and press play: the demo song is an eight-bar lo-fi loop in F minor and it plays.
 Paste an Anthropic API key into the assistant panel and ask it for a song.
 
 ## Controls

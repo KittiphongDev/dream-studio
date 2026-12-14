@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { demoSong, isUntouchedDemo } from './demo'
+import { demoSong, isUntouchedDemo, webDemoSong } from './demo'
 import {
   createAudioClip,
   createAudioTrack,
@@ -210,5 +210,15 @@ describe('isUntouchedDemo', () => {
     edited.tempo = 90
     expect(isUntouchedDemo(edited)).toBe(false)
     expect(isUntouchedDemo(createSong())).toBe(false)
+  })
+})
+
+describe('webDemoSong', () => {
+  it('is the demo without the bass line or its pattern, and still valid', () => {
+    const song = webDemoSong()
+    expect(() => songSchema.parse(song)).not.toThrow()
+    expect(song.tracks.map((track) => track.role)).toEqual(['drums', 'chords', 'pad'])
+    expect(song.patterns.map((pattern) => pattern.name)).not.toContain('Root walk')
+    expect(songLengthBars(song)).toBe(8)
   })
 })

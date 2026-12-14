@@ -6,7 +6,7 @@ import type {
   SongSnapshot,
 } from '@shared/ipc'
 import { createSong, songSchema, type Song } from '@shared/song'
-import { isUntouchedDemo } from '@shared/song/demo'
+import { isUntouchedDemo, webDemoSong } from '@shared/song/demo'
 
 import { Assistant } from '../main/ai/assistant'
 import { songToMidi } from '../main/export/midi'
@@ -73,11 +73,11 @@ function writeStored(key: string, value: unknown): void {
 }
 
 /**
- * The last session's song, or an empty one for a first visit.
+ * The last session's song, or the demo without its bass line for a first visit.
  *
- * Earlier versions opened on the demo song and autosaved it, so a returning visitor
- * who never touched it would keep getting its four instruments back. An untouched copy
- * of the demo is treated as no saved work at all.
+ * Earlier versions opened on the full demo, bass included, and autosaved it, so a
+ * returning visitor who never touched it would keep getting the bass back. An
+ * untouched copy of that old demo is swapped for the current one.
  */
 function initialSong(): Song {
   const stored = readStored<unknown>(SONG_KEY)
@@ -85,7 +85,7 @@ function initialSong(): Song {
     const parsed = songSchema.safeParse(stored)
     if (parsed.success && !isUntouchedDemo(parsed.data)) return parsed.data as Song
   }
-  return createSong()
+  return webDemoSong()
 }
 
 function download(name: string, data: string | Uint8Array, type: string): void {
