@@ -11,6 +11,15 @@ from it. That is what makes "edit by prompt" real — the AI can change bar 9's 
 without regenerating anything. A neural audio model can only re-roll the whole track,
 which is a slot machine rather than a studio.
 
+**Try it in the browser:** [dreamstudio-cyan.vercel.app](https://dreamstudio-cyan.vercel.app)
+
+The web demo runs the same studio as the desktop app. The song store, the tool layer and
+the assistant normally live in Electron's main process; in the browser they run in the
+page behind the same API (`src/web`). Paste your own Anthropic API key to use the
+assistant (it stays in your browser). Projects save as downloads, your work autosaves
+between visits, and audio exports as WAV. The MCP bridge to Claude Desktop needs the
+desktop app.
+
 ---
 
 ## Status
@@ -26,6 +35,7 @@ This is early. What follows is accurate rather than aspirational.
 | AI assistant panel — prompt to song, per-action revert | Working (needs your API key) |
 | MCP server — Claude Desktop drives the app | Working |
 | Project files — save, open, unsaved-changes guard | Working |
+| Web build — the studio in a browser, deployed on Vercel | Working (no MCP; WAV and MIDI export only) |
 | Export — WAV, MP3, FLAC, OGG, M4A, MIDI | Working |
 | Packaging — installer and portable build | Working (unsigned) |
 | Pitch detection and tuning maths | Working, not yet applied to audio |
@@ -186,6 +196,8 @@ node node_modules/electron/install.js
 | `npm run test:watch` | Run tests in watch mode |
 | `npm run typecheck` | Typecheck main, preload and renderer |
 | `npm run build` | Typecheck, then build all three bundles into `out/` |
+| `npm run dev:web` | Run the browser build with hot reload |
+| `npm run build:web` | Build the browser version into `dist-web/` (what Vercel deploys) |
 | `npm run smoke` | Build and run the boot smoke test (see below) |
 | `npm run dist` | Build installable artifacts into `release/` |
 | `npm run dist:dir` | Build an unpacked app without installers — much faster while iterating |
