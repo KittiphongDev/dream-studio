@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { demoSong } from './demo'
+import { demoSong, isUntouchedDemo } from './demo'
 import {
   createAudioClip,
   createAudioTrack,
@@ -196,5 +196,19 @@ describe('song length', () => {
 
   it('reports the demo song as eight bars', () => {
     expect(songLengthBars(demoSong())).toBe(8)
+  })
+})
+
+describe('isUntouchedDemo', () => {
+  it('recognises a fresh demo, even after a save and reload through the schema', () => {
+    const saved = JSON.parse(JSON.stringify(demoSong()))
+    expect(isUntouchedDemo(songSchema.parse(saved))).toBe(true)
+  })
+
+  it('does not match an edited demo or another song', () => {
+    const edited = demoSong()
+    edited.tempo = 90
+    expect(isUntouchedDemo(edited)).toBe(false)
+    expect(isUntouchedDemo(createSong())).toBe(false)
   })
 })

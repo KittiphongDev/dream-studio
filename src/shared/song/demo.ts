@@ -129,3 +129,39 @@ export function demoSong(): Song {
     ],
   })
 }
+
+const ID_PATTERN = /^(sng|trk|clp|pat|sec|ast)_[a-z0-9]{8}$/
+
+/**
+ * The song with its random ids renamed in order of appearance, its timestamps dropped
+ * and its keys sorted, so two copies of the same music compare equal as strings.
+ */
+function fingerprint(song: unknown): string {
+  const ids = new Map<string, string>()
+  const walk = (value: unknown): unknown => {
+    if (typeof value === 'string' && ID_PATTERN.test(value)) {
+      if (!ids.has(value)) ids.set(value, `${value.slice(0, 3)}#${ids.size}`)
+      return ids.get(value)
+    }
+    if (Array.isArray(value)) return value.map(walk)
+    if (value && typeof value === 'object') {
+      const out: Record<string, unknown> = {}
+      for (const key of Object.keys(value).sort()) {
+        if (key === 'createdAt' || key === 'updatedAt') continue
+        out[key] = walk((value as Record<string, unknown>)[key])
+      }
+      return out
+    }
+    return value
+  }
+  return JSON.stringify(walk(song))
+}
+
+/**
+ * True when `song` is the demo exactly as `demoSong()` builds it, with nothing changed.
+ * The web build used to open on the demo and autosave it, so a visitor's browser can
+ * still hold an untouched copy; that copy is not their work and can be dropped.
+ */
+export function isUntouchedDemo(song: unknown): boolean {
+  return fingerprint(song) === fingerprint(demoSong())
+}
