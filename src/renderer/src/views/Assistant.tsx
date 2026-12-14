@@ -239,8 +239,9 @@ function KeySetup({ onSaved }: { onSaved: () => void }): React.JSX.Element {
       <div className={styles.setup}>
         <strong>Connect your Anthropic API key</strong>
         <p style={{ margin: 0 }}>
-          DreamStudio composes with Claude. The key is stored encrypted by your operating
-          system and is only ever sent to Anthropic.
+          {window.dreamstudio.platform === 'web'
+            ? 'DreamStudio composes with Claude. The key stays in this browser and is only ever sent to Anthropic.'
+            : 'DreamStudio composes with Claude. The key is stored encrypted by your operating system and is only ever sent to Anthropic.'}
         </p>
         <input
           type="password"

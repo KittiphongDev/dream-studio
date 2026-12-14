@@ -66,6 +66,9 @@ export interface SongSnapshot {
 
 /** The surface the preload bridge exposes on `window.dreamstudio`. */
 export interface DreamStudioApi {
+  /** The desktop app, or the browser build where there is no window to control, no
+   *  native menu and no MCP bridge. */
+  platform: 'desktop' | 'web'
   song: {
     get(): Promise<SongSnapshot>
     undo(): Promise<HistoryEntry | null>

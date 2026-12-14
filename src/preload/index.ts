@@ -15,6 +15,7 @@ import {
  * no `require`, no filesystem, no ambient Electron.
  */
 const api: DreamStudioApi = {
+  platform: 'desktop',
   song: {
     get: () => ipcRenderer.invoke(IPC.songGet),
     undo: () => ipcRenderer.invoke(IPC.songUndo),

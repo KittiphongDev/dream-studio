@@ -71,47 +71,49 @@ function TitleBar(): React.JSX.Element {
         {project ? `${project.name}${project.dirty ? ' •' : ''}` : ''}
       </span>
 
-      <div className={styles.windowControls}>
-        <button
-          type="button"
-          className={styles.windowButton}
-          onClick={() => window.dreamstudio.window.minimize()}
-          aria-label="Minimise"
-        >
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <rect x="0" y="4.5" width="10" height="1" fill="currentColor" />
-          </svg>
-        </button>
+      {window.dreamstudio.platform === 'desktop' && (
+        <div className={styles.windowControls}>
+          <button
+            type="button"
+            className={styles.windowButton}
+            onClick={() => window.dreamstudio.window.minimize()}
+            aria-label="Minimise"
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <rect x="0" y="4.5" width="10" height="1" fill="currentColor" />
+            </svg>
+          </button>
 
-        <button
-          type="button"
-          className={styles.windowButton}
-          onClick={() => window.dreamstudio.window.toggleMaximize()}
-          aria-label={maximized ? 'Restore' : 'Maximise'}
-        >
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" fill="none">
-            {maximized ? (
-              <>
-                <rect x="0.5" y="2.5" width="7" height="7" stroke="currentColor" />
-                <path d="M2.5 2.5V0.5h7v7h-2" stroke="currentColor" />
-              </>
-            ) : (
-              <rect x="0.5" y="0.5" width="9" height="9" stroke="currentColor" />
-            )}
-          </svg>
-        </button>
+          <button
+            type="button"
+            className={styles.windowButton}
+            onClick={() => window.dreamstudio.window.toggleMaximize()}
+            aria-label={maximized ? 'Restore' : 'Maximise'}
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" fill="none">
+              {maximized ? (
+                <>
+                  <rect x="0.5" y="2.5" width="7" height="7" stroke="currentColor" />
+                  <path d="M2.5 2.5V0.5h7v7h-2" stroke="currentColor" />
+                </>
+              ) : (
+                <rect x="0.5" y="0.5" width="9" height="9" stroke="currentColor" />
+              )}
+            </svg>
+          </button>
 
-        <button
-          type="button"
-          className={`${styles.windowButton} ${styles.close}`}
-          onClick={() => window.dreamstudio.window.close()}
-          aria-label="Close"
-        >
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M0 0l10 10M10 0L0 10" stroke="currentColor" />
-          </svg>
-        </button>
-      </div>
+          <button
+            type="button"
+            className={`${styles.windowButton} ${styles.close}`}
+            onClick={() => window.dreamstudio.window.close()}
+            aria-label="Close"
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M0 0l10 10M10 0L0 10" stroke="currentColor" />
+            </svg>
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -202,6 +204,10 @@ function McpStatus(): React.JSX.Element {
     const result = await window.dreamstudio.mcp.connect()
     setMessage(result.message)
     setStatus(await window.dreamstudio.mcp.status())
+  }
+
+  if (window.dreamstudio.platform === 'web') {
+    return <span title="Connecting Claude Desktop over MCP needs the desktop app.">Web demo</span>
   }
 
   if (!status) return <span />
