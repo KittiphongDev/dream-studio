@@ -10,6 +10,8 @@
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "preview": "electron-vite preview",
+    "dev:web": "vite -c vite.web.config.ts",
+    "build:web": "tsc --noEmit -p tsconfig.web.json && vite build -c vite.web.config.ts",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
