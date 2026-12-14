@@ -5,7 +5,6 @@ import { describeSong } from '../../shared/song'
 import { toolsAsJsonSchema } from '../../shared/tools/definitions'
 import type { SongStore } from '../song/store'
 import { executeTool } from '../tools/registry'
-import { loadKey } from './key'
 
 /**
  * The in-app assistant.
@@ -48,7 +47,14 @@ export class Assistant {
   private client: Anthropic | null = null
   private key: string | null = null
 
-  constructor(private readonly store: SongStore) {}
+  /**
+   * `loadKey` is injected so the assistant has no Electron dependency: the desktop app
+   * reads the OS keychain, the web build reads the browser's storage.
+   */
+  constructor(
+    private readonly store: SongStore,
+    private readonly loadKey: () => Promise<string | null>,
+  ) {}
 
   /** Forget the conversation. The song is untouched — it lives in the store. */
   reset(): void {
@@ -56,7 +62,7 @@ export class Assistant {
   }
 
   private async getClient(): Promise<Anthropic> {
-    const key = await loadKey()
+    const key = await this.loadKey()
     if (!key) {
       throw new Error('No API key set. Add your Anthropic API key in Settings to use the assistant.')
     }
@@ -64,7 +70,9 @@ export class Assistant {
     // Rebuild only when the key changes, so the client (and its connection pool)
     // is not recreated on every message.
     if (!this.client || this.key !== key) {
-      this.client = new Anthropic({ apiKey: key })
+      // The web build calls the API straight from the page with the user's own key.
+      // Harmless in Electron's main process, where there is no browser to guard.
+      this.client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true })
       this.key = key
     }
     return this.client

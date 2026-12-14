@@ -7,7 +7,7 @@ import type { AssistantEvent } from '../shared/assistant'
 import { IPC, type SongSnapshot } from '../shared/ipc'
 import { demoSong } from '../shared/song/demo'
 import { Assistant } from './ai/assistant'
-import { clearKey, hasKey, saveKey } from './ai/key'
+import { clearKey, hasKey, loadKey, saveKey } from './ai/key'
 import { AUDIO_FILTERS, writeAudio } from './export/audio'
 import { songToMidi } from './export/midi'
 import { connectToClaudeDesktop, isConnectedToClaudeDesktop } from './mcp/connect'
@@ -19,7 +19,7 @@ import { SongStore } from './song/store'
 import { executeTool } from './tools/registry'
 
 const store = new SongStore(demoSong())
-const assistant = new Assistant(store)
+const assistant = new Assistant(store, loadKey)
 const mcp = new McpBridge(store)
 const project = new ProjectManager(store)
 
